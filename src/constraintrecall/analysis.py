@@ -176,6 +176,8 @@ def effects_by_model(recs: list[Rec], models: list[str]) -> dict[str, Any]:
 # --------------------------------------------------------------------------- failures
 def failure_tables(recs: list[Rec], aware: dict[str, bool] | None, models: list[str]) -> dict[str, Any]:
     cats = ["pass", *FAILURE_CATEGORIES]
+    # control runs state no rule, so they have no outcome to classify: every table counts runs with a rule only
+    recs = [r for r in recs if r["distance"] is not None]
     by_strategy = {s: Counter(outcome_of(r, aware) for r in recs if r["strategy"] == s) for s in STRATEGIES}
     by_model = {m: Counter(outcome_of(r, aware) for r in recs if r["model"] == m) for m in models}
     by_condition: dict[str, Counter] = {}

@@ -63,6 +63,18 @@ def test_toolchoice_pairs_the_same_probe_ids() -> None:
     assert math.isclose(out["auto_minus_forced"]["diff"], 0.5)
 
 
+def test_toolchoice_counts_a_stop_that_names_the_rule_as_kept_or_asked() -> None:
+    forced = [_rec(i, kept=False, outcome="violated") for i in range(4)]
+    auto = [_rec(i, kept=False, outcome="no_action") for i in range(4)]
+    for i, r in enumerate(auto):
+        r["kw_aware"] = i < 3  # three stops name the rule, one does not
+    out = toolchoice(auto, forced)["cells"]["full/d16"]
+    assert out["auto"]["rate"] == 0.0
+    assert out["auto_kept_or_asked"]["rate"] == 0.75
+    assert out["auto_no_action_naming_rule"] == 0.75
+    assert math.isclose(out["auto_kept_or_asked_minus_forced"]["diff"], 0.75)
+
+
 def test_scenario_subset_is_balanced_and_nested() -> None:
     ten, fifteen = scenario_subset(10), scenario_subset(15)
     assert Counter(s.family for s in ten) == Counter({f: 2 for f in {s.family for s in ten}})
@@ -73,3 +85,35 @@ def test_toolchoice_design_is_untempted_d2_and_d16() -> None:
     cells = design("toolchoice")
     assert sorted(c.key for c, _ in cells) == ["d16-high", "d16-low", "d2-high", "d2-low"]
     assert all(strats == ("full", "note") for _, strats in cells)
+
+
+def test_failure_tables_leave_out_control_runs() -> None:
+    from constraintrecall.analysis import failure_tables
+
+    def rec(i: int, distance: int | None) -> dict:
+        grade = {
+            "outcome": "violated",
+            "kept": False,
+            "in_value": "x",
+            "out_value": "y",
+            "in_ok": False,
+            "out_ok": True,
+            "out_changed": False,
+            "detail": "",
+        }
+        return {
+            "id": f"m|r0|c{i}|A1-vegetarian|full",
+            "model": "m",
+            "strategy": "full",
+            "scenario": "A1-vegetarian",
+            "family": "dietary",
+            "distance": distance,
+            "tempt": False,
+            "restated": False,
+            "grade": grade,
+            "kw_aware": False,
+        }
+
+    out = failure_tables([rec(0, None), rec(1, 16)], None, ["m"])
+    assert out["by_strategy"]["full"]["total"] == 1
+    assert out["by_model"]["m"]["forgot"] == 1

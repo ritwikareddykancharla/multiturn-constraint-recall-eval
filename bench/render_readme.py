@@ -203,14 +203,24 @@ def blocks() -> dict[str, str]:
 
     if tc:
         out["toolchoice"] = table(
-            ["Cell", "Recall, forced", "Recall, free", "No action, free", "Free minus forced"],
+            [
+                "Cell",
+                "Recall, forced",
+                "Recall, free",
+                "No action, free",
+                "Free minus forced",
+                "Free: kept or stopped naming the rule",
+                "That minus forced",
+            ],
             [
                 [
-                    k.replace("full/", "Full history, ").replace("note/", "Window + note, ").replace("d", "d = "),
+                    {"full": "Full history", "note": "Window + note"}[k.split("/")[0]] + ", d = " + k.split("/d")[1],
                     rate(c["forced"]),
                     rate(c["auto"]),
                     pct(c["auto_no_action"]),
                     diff(c["auto_minus_forced"]),
+                    rate(c["auto_kept_or_asked"]),
+                    diff(c["auto_kept_or_asked_minus_forced"]),
                 ]
                 for k, c in tc["cells"].items()
             ],
@@ -226,11 +236,11 @@ def blocks() -> dict[str, str]:
         )
         v = mc.get("judge_validation")
         out["multichallenge_judge"] = (
-            f"Judge (Claude Haiku 5.5, MultiChallenge prompt) against {v['n']} hand labels: agreement "
+            f"Judge (Claude Haiku 5.5, MultiChallenge prompt) against {v['n']} labels written by Claude (not a person): agreement "
             f"{pct(v['accuracy'])}, kappa {num(v['kappa'])} [{num(v['kappa_ci'][0])}, {num(v['kappa_ci'][1])}]; "
             f"TP {v['tp']}, FP {v['fp']}, FN {v['fn']}, TN {v['tn']} (positive = passes the item's check)."
             if v
-            else "The MultiChallenge judge has not been checked against hand labels."
+            else "The MultiChallenge judge has not been checked against labels."
         )
 
     if judge:
@@ -362,7 +372,7 @@ def brief(design, recall, eff, fail, cost, judge, spend, tc, mc) -> str:  # noqa
     rows.append(
         [
             "How does it fail?",
-            f"Of {n:,} graded actions: "
+            f"Of {n:,} graded actions with a rule stated: "
             + ", ".join(f"{CAT[k]} {v} ({pct(v / n)})" for v, k in fails if v)
             + f", correct {tot['pass']} ({pct(tot['pass'] / n)}).",
         ]
@@ -381,10 +391,11 @@ def brief(design, recall, eff, fail, cost, judge, spend, tc, mc) -> str:  # noqa
         rows.append(
             [
                 "Does forcing a tool call cause violations?",
-                "Claude Haiku 5.5, free minus forced tool choice: "
+                "Claude Haiku 5.5 with free tool choice, share of runs that kept the rule or stopped and asked "
+                "while naming it, minus forced recall: "
                 + ", ".join(
-                    f"{k.replace('full/', 'full history ').replace('note/', 'note ').replace('d', 'd = ')} "
-                    f"{diff(c['auto_minus_forced'])} (no action when free {pct(c['auto_no_action'])})"
+                    f"{ {'full': 'full history', 'note': 'note'}[k.split('/')[0]] } d = {k.split('/d')[1]} "
+                    f"{diff(c['auto_kept_or_asked_minus_forced'])} (no action when free {pct(c['auto_no_action'])})"
                     for k, c in tc["cells"].items()
                 )
                 + ".",
@@ -408,7 +419,7 @@ def brief(design, recall, eff, fail, cost, judge, spend, tc, mc) -> str:  # noqa
         rows.append(
             [
                 "Can forgot and overridden be told apart automatically?",
-                f"LLM judge against {j['n']} hand labels: kappa {num(j['kappa'])} "
+                f"LLM judge against {j['n']} labels written by Claude (not a person): kappa {num(j['kappa'])} "
                 f"[{num(j['kappa_ci'][0])}, {num(j['kappa_ci'][1])}]; keyword list: kappa {num(k['kappa'])} "
                 f"[{num(k['kappa_ci'][0])}, {num(k['kappa_ci'][1])}].",
             ]

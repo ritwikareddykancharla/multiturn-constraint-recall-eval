@@ -10,10 +10,11 @@ Conditions, each answered once by each model:
 
 Grading uses MultiChallenge's own judge prompt and per-item yes/no question verbatim
 (src/evaluator.py at commit 5ccefcca); the judge model here is Claude Haiku 5.5 instead of GPT-4o,
-checked against hand labels (bench/labels/multichallenge_labels.jsonl).
+checked against a sample labelled by Claude, not by a person (bench/labels/multichallenge_labels.jsonl).
 
     uv run python bench/run_multichallenge.py respond
     uv run python bench/run_multichallenge.py judge
+    uv run python bench/run_multichallenge.py sample   # blind label sample, 4 per model and condition
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT))
 
 from bench.run_bench import recorded_spend  # noqa: E402
 from constraintrecall.conversation import load_pool  # noqa: E402
@@ -162,5 +164,37 @@ def judge() -> None:
     print(f"done; spend ${ledger.total:.2f}")
 
 
+LABEL_SAMPLE = ROOT / "data/raw/mc_to_label.jsonl"  # under data/raw: MultiChallenge text is not committed
+
+
+def sample(per_cell: int = 4, seed: int = 20261213) -> None:
+    """Draw the judge-validation sample: per_cell responses per model and condition, blind to the verdicts.
+
+    The file holds the item's check question, the expected answer and the response, nothing from the
+    judge. It is written under data/raw/ (not committed); only the labels (id, passed) are committed.
+    """
+    byq = {it["QUESTION_ID"]: it for it in items()}
+    resp = [json.loads(x) for x in RESP.read_text().splitlines() if x.strip()]
+    rng = random.Random(seed)
+    out = []
+    for m in AGENT_MODELS:
+        for c in CONDITIONS:
+            pool = sorted((r for r in resp if r["model"] == m and r["condition"] == c), key=lambda r: r["id"])
+            for r in rng.sample(pool, min(per_cell, len(pool))):
+                it = byq[r["question_id"]]
+                out.append(
+                    {
+                        "id": r["id"],
+                        "check": it["TARGET_QUESTION"],
+                        "pass_if_answer_is": it["PASS_CRITERIA"],
+                        "last_user_turn": it["CONVERSATION"][-1]["content"],
+                        "response": r["response"],
+                    }
+                )
+    rng.shuffle(out)
+    LABEL_SAMPLE.write_text("".join(json.dumps(x) + "\n" for x in out))
+    print(f"wrote {len(out)} items to {LABEL_SAMPLE}")
+
+
 if __name__ == "__main__":
-    {"respond": respond, "judge": judge}[sys.argv[1]]()
+    {"respond": respond, "judge": judge, "sample": sample}[sys.argv[1]]()

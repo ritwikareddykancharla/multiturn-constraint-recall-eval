@@ -1,0 +1,19 @@
+{
+ "items": {
+  "judge/judgments": 0.2235,
+  "judge/mc_judgments": 0.2791,
+  "mc_responses": 0.6044,
+  "memory maintenance/qwen.qwen3-235b-a22b-2507-v1_0": 1.5178,
+  "memory maintenance/us.amazon.nova-lite-v1_0": 0.5085,
+  "memory maintenance/us.anthropic.claude-haiku-5-5": 0.6754,
+  "pilot_probes": 0.1213,
+  "probes/Amazon Nova Lite": 0.4395,
+  "probes/Claude Haiku 5.5": 1.2763,
+  "probes/Qwen3-235B-A22B": 1.6529,
+  "probes_autotool": 0.2097,
+  "probes_haiku_extra": 0.2307,
+  "smoke": 0.0018
+ },
+ "total_bedrock_usd": 7.741,
+ "hf_jobs_usd": 0.0
+}

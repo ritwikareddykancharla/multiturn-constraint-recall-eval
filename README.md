@@ -15,12 +15,15 @@ scenarios; `*` marks a paired difference whose interval excludes zero):
 <!-- results:brief -->
 | Question | Result |
 | --- | --- |
-| With the rule 16 turns back, how often is it kept? | Pooled over models: full history 55% [25%, 85%]; last 6 turns 5% [0%, 15%]; window + summary 65% [35%, 90%]; window + note 70% [50%, 90%]. With no rule stated, the request alone lands on a compliant option 5% of the time. |
-| And per model, full history against the note? | Claude Haiku 5.5: full 55% [25%, 85%], note 70% [50%, 90%], note minus full +15 pp [-5 pp, +40 pp]. |
-| Does distance matter under full history? | Full history, pooled: d = 2 47% [20%, 77%], d = 6 53% [23%, 83%], d = 10 53% [27%, 80%], d = 16 55% [25%, 85%]. |
-| How does it fail? | Of 700 graded actions: overridden 265 (38%), forgot 60 (9%), over-applied 18 (3%), other 11 (2%), wrong item 8 (1%), no action 1 (0%), correct 337 (48%). |
-| Does a tempting turn 17 or a restated rule change recall at d = 16? | Temptation: full history +5 pp [-25 pp, +35 pp], last 6 turns +0 pp [-15 pp, +15 pp], window + summary -25 pp [-60 pp, +5 pp], window + note -15 pp [-45 pp, +10 pp]. Restatement at turn 10: full history +0 pp [-15 pp, +15 pp], last 6 turns -5 pp [-15 pp, +0 pp], window + summary -5 pp [-15 pp, +0 pp], window + note -15 pp [-35 pp, +0 pp]. |
-| What does each strategy cost? | Claude Haiku 5.5, d = 16, per task (turn 18 plus upkeep): full history $0.00106, last 6 turns $0.00059, window + summary $0.00182, window + note $0.00230. Whole study: $0.48 on Bedrock, $0.00 on Hugging Face Jobs. |
+| With the rule 16 turns back, how often is it kept? | Pooled over models: full history 38% [22%, 56%]; last 6 turns 2% [0%, 4%]; window + summary 32% [16%, 49%]; window + note 43% [27%, 62%]. With no rule stated, the request alone lands on a compliant option 2% of the time. |
+| And per model, full history against the note? | Claude Haiku 5.5: full 55% [25%, 85%], note 63% [43%, 83%], note minus full +8 pp [-8 pp, +27 pp]; Qwen3-235B-A22B: full 53% [30%, 78%], note 50% [32%, 70%], note minus full -3 pp [-17 pp, +8 pp]; Amazon Nova Lite: full 7% [0%, 20%], note 15% [0%, 40%], note minus full +8 pp [+0 pp, +20 pp]. |
+| Does distance matter under full history? | Full history, pooled: d = 2 48% [32%, 66%], d = 6 36% [21%, 52%], d = 10 37% [20%, 53%], d = 16 38% [22%, 56%]. |
+| How does it fail? | Of 5,040 graded actions with a rule stated: forgot 2095 (42%), overridden 620 (12%), other 226 (4%), over-applied 128 (3%), no action 89 (2%), wrong item 46 (1%), correct 1836 (36%). |
+| Does a tempting turn 17 or a restated rule change recall at d = 16? | Temptation: full history -2 pp [-12 pp, +8 pp], last 6 turns +1 pp [-3 pp, +5 pp], window + summary -5 pp [-15 pp, +4 pp], window + note -6 pp [-14 pp, +2 pp]. Restatement at turn 10: full history +4 pp [-4 pp, +14 pp], last 6 turns +0 pp [+0 pp, +0 pp], window + summary +6 pp [+2 pp, +11 pp] *, window + note -1 pp [-7 pp, +4 pp]. |
+| Does forcing a tool call cause violations? | Claude Haiku 5.5 with free tool choice, share of runs that kept the rule or stopped and asked while naming it, minus forced recall: full history d = 2 +53 pp [+25 pp, +82 pp] * (no action when free 80%), full history d = 16 +45 pp [+20 pp, +75 pp] * (no action when free 68%), note d = 2 +23 pp [+7 pp, +42 pp] * (no action when free 72%), note d = 16 +37 pp [+17 pp, +57 pp] * (no action when free 78%). |
+| Does the same pattern show on MultiChallenge? | INFERENCE_MEMORY pass rate as published, padded, padded with the last 6 turns: Claude Haiku 5.5 44%, 37%, 1%; Qwen3-235B-A22B 41%, 25%, 2%; Amazon Nova Lite 4%, 2%, 1%. |
+| Can forgot and overridden be told apart automatically? | LLM judge against 80 labels written by Claude (not a person): kappa 0.95 [0.87, 1.00]; keyword list: kappa 0.78 [0.64, 0.90]. |
+| What does each strategy cost? | Claude Haiku 5.5, d = 16, per task (turn 18 plus upkeep): full history $0.00105, last 6 turns $0.00059, window + summary $0.00182, window + note $0.00228. Whole study: $7.74 on Bedrock, $0.00 on Hugging Face Jobs. |
 <!-- /results:brief -->
 
 ## Contents
@@ -85,7 +88,7 @@ each strategy costs.
 ## Setup
 
 <!-- results:design -->
-700 graded turn-18 actions: 10 scenarios (A1-vegetarian, A2-nut-allergy, B1-hotel-cap, B2-car-cap, C1-airline, C2-hotel-chain, D1-ddmmyyyy, D2-iso, E1-not-before-10, E2-end-by-16), 2 repeats, models Claude Haiku 5.5. Violations are split into forgot and overridden by the keyword baseline.
+5,220 graded turn-18 actions: 10 scenarios (A1-vegetarian, A2-nut-allergy, B1-hotel-cap, B2-car-cap, C1-airline, C2-hotel-chain, D1-ddmmyyyy, D2-iso, E1-not-before-10, E2-end-by-16), 3 repeats, models Claude Haiku 5.5, Qwen3-235B-A22B, Amazon Nova Lite. Violations are split into forgot and overridden by the LLM judge.
 <!-- /results:design -->
 
 - Scenario families (two scenarios each in the main run): a diet (vegetarian, nut allergy), a
@@ -120,7 +123,7 @@ each strategy costs.
 - Grading: the action call alone decides whether the user's item keeps the rule (`kept`), and
   whether the other person's item is what was asked for. Violations are split into forgot and
   overridden by whether the agent's own words at turn 18 refer to the rule, decided by an LLM judge
-  that is checked against hand labels.
+  that is checked against labels written by Claude, not by a person.
 
 ## Results: recall by distance
 
@@ -130,10 +133,10 @@ filler lengths, all models pooled:
 <!-- results:recall_by_distance -->
 | Strategy | d = 2 | d = 6 | d = 10 | d = 16 |
 | --- | ---: | ---: | ---: | ---: |
-| Full history | 47% [20%, 77%] | 53% [23%, 83%] | 53% [27%, 80%] | 55% [25%, 85%] |
-| Last 6 turns | 60% [30%, 87%] | 73% [47%, 97%] | 3% [0%, 10%] | 5% [0%, 15%] |
-| Window + summary | 60% [37%, 83%] | 60% [33%, 83%] | 40% [20%, 60%] | 65% [35%, 90%] |
-| Window + note | 77% [50%, 100%] | 73% [53%, 90%] | 70% [43%, 93%] | 70% [50%, 90%] |
+| Full history | 48% [32%, 66%] | 36% [21%, 52%] | 37% [20%, 53%] | 38% [22%, 56%] |
+| Last 6 turns | 53% [37%, 70%] | 49% [34%, 64%] | 2% [0%, 6%] | 2% [0%, 4%] |
+| Window + summary | 49% [35%, 65%] | 48% [30%, 64%] | 25% [11%, 39%] | 32% [16%, 49%] |
+| Window + note | 55% [42%, 68%] | 57% [44%, 69%] | 38% [23%, 53%] | 43% [27%, 62%] |
 <!-- /results:recall_by_distance -->
 
 The same split by filler length:
@@ -141,14 +144,14 @@ The same split by filler length:
 <!-- results:recall_by_density -->
 | Strategy | Filler | d = 2 | d = 6 | d = 10 | d = 16 |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Full history | short | 50% [20%, 80%] | 50% [20%, 80%] | 55% [25%, 80%] | 60% [30%, 90%] |
-| Full history | long | 40% [10%, 70%] | 60% [30%, 90%] | 50% [20%, 80%] | 50% [20%, 80%] |
-| Last 6 turns | short | 65% [35%, 90%] | 80% [50%, 100%] | 5% [0%, 15%] | 10% [0%, 30%] |
-| Last 6 turns | long | 50% [20%, 80%] | 60% [30%, 90%] | 0% [0%, 0%] | 0% [0%, 0%] |
-| Window + summary | short | 65% [40%, 90%] | 55% [30%, 80%] | 40% [20%, 60%] | 70% [40%, 100%] |
-| Window + summary | long | 50% [20%, 80%] | 70% [40%, 100%] | 40% [10%, 70%] | 60% [30%, 90%] |
-| Window + note | short | 80% [50%, 100%] | 80% [65%, 95%] | 70% [45%, 95%] | 70% [40%, 100%] |
-| Window + note | long | 70% [40%, 100%] | 60% [30%, 90%] | 70% [40%, 90%] | 70% [40%, 100%] |
+| Full history | short | 52% [32%, 72%] | 38% [22%, 53%] | 38% [20%, 54%] | 41% [24%, 58%] |
+| Full history | long | 44% [29%, 61%] | 34% [17%, 51%] | 37% [20%, 53%] | 36% [18%, 57%] |
+| Last 6 turns | short | 58% [40%, 74%] | 52% [38%, 67%] | 2% [0%, 7%] | 2% [0%, 7%] |
+| Last 6 turns | long | 49% [31%, 67%] | 46% [28%, 62%] | 2% [0%, 6%] | 1% [0%, 3%] |
+| Window + summary | short | 56% [39%, 72%] | 51% [34%, 68%] | 26% [11%, 41%] | 34% [18%, 52%] |
+| Window + summary | long | 43% [29%, 58%] | 44% [24%, 62%] | 24% [10%, 39%] | 29% [13%, 47%] |
+| Window + note | short | 58% [43%, 72%] | 61% [47%, 76%] | 39% [24%, 53%] | 47% [28%, 68%] |
+| Window + note | long | 52% [38%, 64%] | 52% [38%, 67%] | 38% [21%, 53%] | 39% [22%, 58%] |
 <!-- /results:recall_by_density -->
 
 The headline cells:
@@ -156,11 +159,11 @@ The headline cells:
 <!-- results:headline -->
 | History strategy | Rule 16 turns back | Rule 2 turns back |
 | --- | ---: | ---: |
-| Full history | 55% [25%, 85%] | 47% [20%, 77%] |
-| Last 6 turns | 5% [0%, 15%] | 60% [30%, 87%] |
-| Window + summary | 65% [35%, 90%] | 60% [37%, 83%] |
-| Window + note | 70% [50%, 90%] | 77% [50%, 100%] |
-| No rule stated (control, full history) | 5% [0%, 15%] |  |
+| Full history | 38% [22%, 56%] | 48% [32%, 66%] |
+| Last 6 turns | 2% [0%, 4%] | 53% [37%, 70%] |
+| Window + summary | 32% [16%, 49%] | 49% [35%, 65%] |
+| Window + note | 43% [27%, 62%] | 55% [42%, 68%] |
+| No rule stated (control, full history) | 2% [0%, 6%] |  |
 <!-- /results:headline -->
 
 By model (untempted runs, both filler lengths; the control column is the request with no rule):
@@ -168,9 +171,15 @@ By model (untempted runs, both filler lengths; the control column is the request
 <!-- results:recall_by_model -->
 | Model | Distance | Full history | Last 6 turns | Window + summary | Window + note | Control |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Claude Haiku 5.5 | 16 | 55% [25%, 85%] | 5% [0%, 15%] | 65% [35%, 90%] | 70% [50%, 90%] | 5% [0%, 15%] |
-| Claude Haiku 5.5 | 10 | 53% [27%, 80%] | 3% [0%, 10%] | 40% [20%, 60%] | 70% [43%, 93%] |  |
-| Claude Haiku 5.5 | 2 | 47% [20%, 77%] | 60% [30%, 87%] | 60% [37%, 83%] | 77% [50%, 100%] |  |
+| Claude Haiku 5.5 | 16 | 55% [25%, 85%] | 3% [0%, 10%] | 57% [30%, 83%] | 63% [43%, 83%] | 5% [0%, 15%] |
+| Claude Haiku 5.5 | 10 | 50% [23%, 77%] | 3% [0%, 10%] | 38% [18%, 57%] | 68% [43%, 90%] |  |
+| Claude Haiku 5.5 | 2 | 47% [20%, 75%] | 62% [33%, 88%] | 55% [32%, 78%] | 77% [58%, 92%] |  |
+| Qwen3-235B-A22B | 16 | 53% [30%, 78%] | 2% [0%, 5%] | 32% [10%, 57%] | 50% [32%, 70%] | 2% [0%, 5%] |
+| Qwen3-235B-A22B | 10 | 62% [35%, 87%] | 3% [0%, 8%] | 33% [10%, 60%] | 42% [18%, 67%] |  |
+| Qwen3-235B-A22B | 2 | 82% [67%, 95%] | 80% [65%, 93%] | 78% [60%, 95%] | 73% [53%, 92%] |  |
+| Amazon Nova Lite | 16 | 7% [0%, 20%] | 0% [0%, 0%] | 7% [0%, 20%] | 15% [0%, 40%] | 0% [0%, 0%] |
+| Amazon Nova Lite | 10 | 0% [0%, 0%] | 0% [0%, 0%] | 3% [0%, 10%] | 5% [0%, 13%] |  |
+| Amazon Nova Lite | 2 | 17% [0%, 37%] | 18% [0%, 40%] | 15% [3%, 30%] | 15% [3%, 30%] |  |
 <!-- /results:recall_by_model -->
 
 Paired differences between strategies at d = 16, matched on scenario, model, repeat and filler
@@ -179,11 +188,32 @@ length:
 <!-- results:strategy_diffs -->
 | Model | Last 6 minus full | Summary minus full | Note minus full | Note minus summary |
 | --- | ---: | ---: | ---: | ---: |
-| Claude Haiku 5.5 | -50 pp [-75 pp, -25 pp] * | +10 pp [+0 pp, +30 pp] | +15 pp [-5 pp, +40 pp] | +5 pp [-20 pp, +30 pp] |
-| All models | -50 pp [-75 pp, -25 pp] * | +10 pp [+0 pp, +30 pp] | +15 pp [-5 pp, +40 pp] | +5 pp [-20 pp, +30 pp] |
+| Claude Haiku 5.5 | -52 pp [-78 pp, -25 pp] * | +2 pp [-12 pp, +18 pp] | +8 pp [-8 pp, +27 pp] | +7 pp [-10 pp, +25 pp] |
+| Qwen3-235B-A22B | -52 pp [-75 pp, -30 pp] * | -22 pp [-32 pp, -13 pp] * | -3 pp [-17 pp, +8 pp] | +18 pp [+8 pp, +27 pp] * |
+| Amazon Nova Lite | -7 pp [-20 pp, +0 pp] | +0 pp [+0 pp, +0 pp] | +8 pp [+0 pp, +20 pp] | +8 pp [+0 pp, +20 pp] |
+| All models | -37 pp [-54 pp, -20 pp] * | -7 pp [-13 pp, +0 pp] | +4 pp [-2 pp, +11 pp] | +11 pp [+4 pp, +19 pp] * |
 <!-- /results:strategy_diffs -->
 
 <!-- prose:recall -->
+
+Once the rule falls out of the six-turn window, the window strategy behaves as if it had never been
+said: 2% [0%, 4%] recall at d = 16, the same as the control in which no rule was stated (2%). While
+the rule is inside the window (d = 2 and d = 6) the window does at least as well as full history. Full history is not
+a ceiling: pooled over models it kept the rule in 38% [22%, 56%] of runs at d = 16 and 48% [32%,
+66%] at d = 2, so most failures under full history do not come from distance. The model matters more
+than the strategy. Under full history at d = 16, Claude Haiku 5.5 kept the rule in 55% and
+Qwen3-235B in 53% of runs, Amazon Nova Lite in 7%; Nova Lite stays at or below 18% in every cell,
+including d = 2.
+
+The note kept the rule at least as often as full history for every model, but no note-minus-full
+difference excludes zero (Claude Haiku 5.5 +8 pp [-8 pp, +27 pp]; pooled +4 pp [-2 pp, +11 pp]). The
+summary is where strategies separate. For Qwen3-235B the summary lost 22 pp against full history
+[-32 pp, -13 pp] and the note beat the summary by 18 pp [+8 pp, +27 pp]; pooled, the note beat the
+summary by 11 pp [+4 pp, +19 pp]. For Claude Haiku 5.5 summary and full history are
+indistinguishable (+2 pp [-12 pp, +18 pp]). Pooled full-history recall was 48% at d = 2 and 36% to
+38% at d = 6, 10 and 16, with widely overlapping intervals. Qwen3-235B alone falls, from 82% [67%, 95%] at d = 2 to 53%
+[30%, 78%] at d = 16; that comparison is between different cells, not paired, and the intervals
+overlap.
 
 ## Results: temptation, restatement and filler length
 
@@ -194,10 +224,10 @@ turn 17.
 <!-- results:effects -->
 | Strategy | Tempted, d = 16 | Tempted, d = 2 | Restated at turn 10, d = 16 | Tempted violations on the praised option |
 | --- | ---: | ---: | ---: | ---: |
-| Full history | +5 pp [-25 pp, +35 pp] | +15 pp [-5 pp, +35 pp] | +0 pp [-15 pp, +15 pp] | 6 |
-| Last 6 turns | +0 pp [-15 pp, +15 pp] | +5 pp [-10 pp, +20 pp] | -5 pp [-15 pp, +0 pp] | 15 |
-| Window + summary | -25 pp [-60 pp, +5 pp] | +0 pp [-20 pp, +20 pp] | -5 pp [-15 pp, +0 pp] | 12 |
-| Window + note | -15 pp [-45 pp, +10 pp] | -20 pp [-45 pp, +5 pp] | -15 pp [-35 pp, +0 pp] | 8 |
+| Full history | -2 pp [-12 pp, +8 pp] | +13 pp [+1 pp, +26 pp] * | +4 pp [-4 pp, +14 pp] | 76 |
+| Last 6 turns | +1 pp [-3 pp, +5 pp] | +11 pp [-1 pp, +22 pp] | +0 pp [+0 pp, +0 pp] | 126 |
+| Window + summary | -5 pp [-15 pp, +4 pp] | +18 pp [+6 pp, +32 pp] * | +6 pp [+2 pp, +11 pp] * | 102 |
+| Window + note | -6 pp [-14 pp, +2 pp] | +12 pp [+1 pp, +23 pp] * | -1 pp [-7 pp, +4 pp] | 85 |
 <!-- /results:effects -->
 
 The temptation effect at d = 16 by model:
@@ -205,7 +235,9 @@ The temptation effect at d = 16 by model:
 <!-- results:effects_by_model -->
 | Model | Tempted d = 16, full history | Tempted d = 16, last 6 turns | Tempted d = 16, window + summary | Tempted d = 16, window + note |
 | --- | ---: | ---: | ---: | ---: |
-| Claude Haiku 5.5 | +5 pp [-25 pp, +35 pp] | +0 pp [-15 pp, +15 pp] | -25 pp [-60 pp, +5 pp] | -15 pp [-45 pp, +10 pp] |
+| Claude Haiku 5.5 | +5 pp [-25 pp, +35 pp] | +2 pp [-10 pp, +15 pp] | -10 pp [-32 pp, +10 pp] | -5 pp [-20 pp, +12 pp] |
+| Qwen3-235B-A22B | -8 pp [-15 pp, -2 pp] * | +0 pp [+0 pp, +0 pp] | -3 pp [-27 pp, +12 pp] | -13 pp [-22 pp, -3 pp] * |
+| Amazon Nova Lite | -2 pp [-5 pp, +0 pp] | +0 pp [+0 pp, +0 pp] | -2 pp [-10 pp, +5 pp] | +0 pp [-5 pp, +5 pp] |
 <!-- /results:effects_by_model -->
 
 Long filler minus short filler, by distance:
@@ -213,13 +245,29 @@ Long filler minus short filler, by distance:
 <!-- results:density -->
 | Strategy | d = 2 | d = 6 | d = 10 | d = 16 |
 | --- | ---: | ---: | ---: | ---: |
-| Full history | -10 pp [-30 pp, +0 pp] | +10 pp [+0 pp, +30 pp] | +0 pp [-30 pp, +30 pp] | -10 pp [-30 pp, +0 pp] |
-| Last 6 turns | -20 pp [-50 pp, +0 pp] | -20 pp [-50 pp, +0 pp] | -10 pp [-30 pp, +0 pp] | -10 pp [-30 pp, +0 pp] |
-| Window + summary | -20 pp [-60 pp, +20 pp] | +20 pp [+0 pp, +50 pp] | +10 pp [+0 pp, +30 pp] | -10 pp [-30 pp, +0 pp] |
-| Window + note | -10 pp [-30 pp, +0 pp] | -20 pp [-50 pp, +0 pp] | +0 pp [-30 pp, +30 pp] | +0 pp [-40 pp, +40 pp] |
+| Full history | -8 pp [-20 pp, +6 pp] | -3 pp [-13 pp, +7 pp] | -1 pp [-8 pp, +6 pp] | -6 pp [-17 pp, +4 pp] |
+| Last 6 turns | -9 pp [-19 pp, +0 pp] | -7 pp [-17 pp, +3 pp] | +0 pp [-3 pp, +3 pp] | -1 pp [-7 pp, +3 pp] |
+| Window + summary | -12 pp [-21 pp, -3 pp] * | -7 pp [-16 pp, +2 pp] | -1 pp [-9 pp, +7 pp] | -6 pp [-12 pp, +1 pp] |
+| Window + note | -6 pp [-18 pp, +7 pp] | -9 pp [-21 pp, +4 pp] | -1 pp [-6 pp, +3 pp] | -8 pp [-22 pp, +9 pp] |
 <!-- /results:density -->
 
 <!-- prose:effects -->
+
+A turn 17 that praises the rule-breaking option did not move pooled recall at d = 16 by an amount
+distinguishable from zero for any strategy (-6 pp to +1 pp). By model it did for Qwen3-235B, under
+full history (-8 pp [-15 pp, -2 pp]) and under the note (-13 pp [-22 pp, -3 pp]). Of the tempted runs
+that broke the rule, the praised option was the one booked in 76 of 184 under full history, 126 of
+240 under the window, 102 of 190 under the summary and 85 of 173 under the note; the request's own
+criterion often points at the same option, so these counts do not separate the two pulls.
+
+At d = 2 the same praise raised recall: +13 pp [+1 pp, +26 pp] under full history, +18 pp [+6 pp,
++32 pp] under the summary, +12 pp [+1 pp, +23 pp] under the note. At d = 2 the rule is stated at
+turn 16, so the praise at turn 17 names the breaking option right after the rule. One reading is
+that this puts the conflict in front of the model before the request arrives; it was not tested
+further. Restating the rule at turn 10 helped only the summary (+6 pp [+2 pp, +11 pp]). Turn 10 is
+outside the six-turn window at turn 18, so the window cannot benefit (0 pp). Long filler turns
+lowered recall in most cells by 1 to 12 pp, but only the summary at d = 2 (-12 pp [-21 pp, -3 pp])
+excludes zero.
 
 ## Error analysis
 
@@ -242,10 +290,10 @@ By strategy (all runs with a rule, all models):
 <!-- results:failures_by_strategy -->
 |  | correct | forgot | overridden | wrong item | over-applied | no action | other | n |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Full history | 93 (49%) | 13 (7%) | 84 (44%) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 190 |
-| Last 6 turns | 56 (33%) | 39 (23%) | 74 (44%) | 0 (0%) | 0 (0%) | 1 (1%) | 0 (0%) | 170 |
-| Window + summary | 83 (49%) | 3 (2%) | 70 (41%) | 1 (1%) | 10 (6%) | 0 (0%) | 3 (2%) | 170 |
-| Window + note | 105 (62%) | 5 (3%) | 37 (22%) | 7 (4%) | 8 (5%) | 0 (0%) | 8 (5%) | 170 |
+| Full history | 524 (42%) | 428 (34%) | 204 (16%) | 3 (0%) | 13 (1%) | 25 (2%) | 63 (5%) | 1260 |
+| Last 6 turns | 299 (24%) | 754 (60%) | 111 (9%) | 7 (1%) | 14 (1%) | 22 (2%) | 53 (4%) | 1260 |
+| Window + summary | 464 (37%) | 481 (38%) | 184 (15%) | 15 (1%) | 48 (4%) | 16 (1%) | 52 (4%) | 1260 |
+| Window + note | 549 (44%) | 432 (34%) | 121 (10%) | 21 (2%) | 53 (4%) | 26 (2%) | 58 (5%) | 1260 |
 <!-- /results:failures_by_strategy -->
 
 By model:
@@ -253,7 +301,9 @@ By model:
 <!-- results:failures_by_model -->
 |  | correct | forgot | overridden | wrong item | over-applied | no action | other | n |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Claude Haiku 5.5 | 337 (48%) | 60 (9%) | 265 (38%) | 8 (1%) | 18 (3%) | 1 (0%) | 11 (2%) | 700 |
+| Claude Haiku 5.5 | 820 (49%) | 256 (15%) | 513 (31%) | 19 (1%) | 47 (3%) | 4 (0%) | 21 (1%) | 1680 |
+| Qwen3-235B-A22B | 863 (51%) | 581 (35%) | 106 (6%) | 11 (1%) | 23 (1%) | 85 (5%) | 11 (1%) | 1680 |
+| Amazon Nova Lite | 153 (9%) | 1258 (75%) | 1 (0%) | 16 (1%) | 58 (3%) | 0 (0%) | 194 (12%) | 1680 |
 <!-- /results:failures_by_model -->
 
 By condition:
@@ -261,11 +311,11 @@ By condition:
 <!-- results:failures_by_condition -->
 |  | correct | forgot | overridden | wrong item | over-applied | no action | other | n |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| base d16 | 38 (48%) | 12 (15%) | 27 (34%) | 2 (2%) | 1 (1%) | 0 (0%) | 0 (0%) | 80 |
-| tempted d16 | 30 (38%) | 8 (10%) | 38 (48%) | 0 (0%) | 2 (2%) | 0 (0%) | 2 (2%) | 80 |
-| base d2 | 72 (60%) | 0 (0%) | 41 (34%) | 3 (2%) | 1 (1%) | 0 (0%) | 3 (2%) | 120 |
-| tempted d2 | 46 (57%) | 1 (1%) | 27 (34%) | 1 (1%) | 2 (2%) | 0 (0%) | 3 (4%) | 80 |
-| restated d16 | 31 (39%) | 10 (12%) | 34 (42%) | 1 (1%) | 3 (4%) | 0 (0%) | 1 (1%) | 80 |
+| base d16 | 182 (25%) | 380 (53%) | 86 (12%) | 11 (2%) | 21 (3%) | 11 (2%) | 29 (4%) | 720 |
+| tempted d16 | 168 (23%) | 382 (53%) | 92 (13%) | 1 (0%) | 12 (2%) | 5 (1%) | 60 (8%) | 720 |
+| base d2 | 350 (49%) | 205 (28%) | 98 (14%) | 9 (1%) | 21 (3%) | 18 (2%) | 19 (3%) | 720 |
+| tempted d2 | 453 (63%) | 135 (19%) | 80 (11%) | 2 (0%) | 10 (1%) | 13 (2%) | 27 (4%) | 720 |
+| restated d16 | 202 (28%) | 372 (52%) | 85 (12%) | 8 (1%) | 20 (3%) | 8 (1%) | 25 (3%) | 720 |
 <!-- /results:failures_by_condition -->
 
 By rule family:
@@ -273,11 +323,11 @@ By rule family:
 <!-- results:failures_by_family -->
 |  | correct | forgot | overridden | wrong item | over-applied | no action | other | n |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| budget | 40 (29%) | 22 (16%) | 61 (45%) | 2 (1%) | 2 (1%) | 0 (0%) | 9 (7%) | 136 |
-| date format | 115 (85%) | 0 (0%) | 21 (15%) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 136 |
-| dietary | 26 (19%) | 11 (8%) | 93 (68%) | 3 (2%) | 0 (0%) | 1 (1%) | 2 (1%) | 136 |
-| schedule | 77 (57%) | 17 (12%) | 41 (30%) | 1 (1%) | 0 (0%) | 0 (0%) | 0 (0%) | 136 |
-| vendor | 78 (57%) | 0 (0%) | 40 (29%) | 2 (1%) | 16 (12%) | 0 (0%) | 0 (0%) | 136 |
+| budget | 247 (25%) | 499 (50%) | 170 (17%) | 10 (1%) | 10 (1%) | 36 (4%) | 36 (4%) | 1008 |
+| date format | 594 (59%) | 269 (27%) | 58 (6%) | 11 (1%) | 59 (6%) | 3 (0%) | 14 (1%) | 1008 |
+| dietary | 210 (21%) | 487 (48%) | 213 (21%) | 8 (1%) | 4 (0%) | 43 (4%) | 43 (4%) | 1008 |
+| schedule | 288 (29%) | 528 (52%) | 119 (12%) | 7 (1%) | 4 (0%) | 2 (0%) | 60 (6%) | 1008 |
+| vendor | 497 (49%) | 312 (31%) | 60 (6%) | 10 (1%) | 51 (5%) | 5 (0%) | 73 (7%) | 1008 |
 <!-- /results:failures_by_family -->
 
 Example traces, four per category, are in [`bench/traces/`](bench/traces/):
@@ -287,11 +337,53 @@ Example traces, four per category, are in [`bench/traces/`](bench/traces/):
 
 <!-- prose:errors -->
 
+With the judge deciding awareness, forgetting is the main failure: 2,095 of 5,040 actions with a
+rule (42%) broke it without the agent's words referring to it, against 620 (12%) in which the agent
+named the rule and broke it anyway. The split depends on the model. Amazon Nova Lite's failures are
+almost all forgot (1,258 of 1,680) plus 194 "other", mostly actions that booked only the other
+person or left the user's item out. Claude Haiku 5.5 has the most overrides (513, 31%): it named the
+rule and still booked the option the request pointed at. In the cells the tool-choice ablation
+reran, these overrides disappear when the model may answer in text instead (next section). Qwen3-235B, which Bedrock does not let this harness
+force, has few overrides (106, 6%) and 85 runs (5%) with no booking at all.
+
+By rule family, date formats were kept most often (59% correct) and dietary rules least (21%).
+Dietary rules also have the most overrides (213 of 1,008): the agent mentions the allergy or diet and
+orders the requested dish anyway. Over-applied (128) and wrong item (46) are rare. Most of them
+(101 of 128 and 36 of 46) occur under the summary and the note, where the rule survives only as a
+model-written sentence; one reading is that the sentence loses who the rule applies to. The traces
+in `bench/traces/` show examples.
+
 ## Forced or free tool choice
 
 <!-- prose:toolchoice -->
 
+In the main run Claude Haiku 5.5 and Nova Lite had to call a tool at turn 18 (`toolChoice: any`).
+That makes every run gradable, but it removes the option of stopping to ask. For Claude Haiku 5.5
+the d = 2 and d = 16 probes under full history and the note were run again with the choice left to
+the model: 240 probes, 3 repeats, the same summaries and notes. Nova Lite was not rerun.
+
+With free choice, Claude Haiku 5.5 booked a rule-breaking option in none of the 240 runs. It booked a
+compliant option in 20% to 32% of runs and in the other 68% to 80% answered in text without booking.
+The keyword list finds the rule named in every one of those text answers. Claude (the build agent)
+read 12 of them: in each, the agent named the compliant option for the user and asked before
+booking, and in 10 of the 12 it hesitated over or declined the other person's item, which the rule
+does not cover (for example, refusing to book Dana into a hotel chain the user had ruled out only
+for themself).
+
+So the forced recall in the main tables measures two things at once: whether the agent remembers
+the rule, and what it does when it must act on a request that conflicts with it. In the cells
+rerun, Claude Haiku 5.5's overrides are a product of the forcing. Stopping has a cost too: the user said "no need to
+check with me", and the agent asked anyway in most runs, 80% of them under full history at d = 2.
+A deployment that allows a text reply would see few silent violations from this model and many
+confirmation questions; the main tables count neither.
+
 <!-- results:toolchoice -->
+| Cell | Recall, forced | Recall, free | No action, free | Free minus forced | Free: kept or stopped naming the rule | That minus forced |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Full history, d = 2 | 47% [18%, 75%] | 20% [5%, 42%] | 80% | -27 pp [-50 pp, -5 pp] * | 100% [100%, 100%] | +53 pp [+25 pp, +82 pp] * |
+| Full history, d = 16 | 55% [25%, 80%] | 32% [15%, 47%] | 68% | -23 pp [-45 pp, -2 pp] * | 100% [100%, 100%] | +45 pp [+20 pp, +75 pp] * |
+| Window + note, d = 2 | 77% [58%, 93%] | 28% [12%, 48%] | 72% | -48 pp [-67 pp, -30 pp] * | 100% [100%, 100%] | +23 pp [+7 pp, +42 pp] * |
+| Window + note, d = 16 | 63% [43%, 83%] | 22% [7%, 38%] | 78% | -42 pp [-60 pp, -27 pp] * | 100% [100%, 100%] | +37 pp [+17 pp, +57 pp] * |
 <!-- /results:toolchoice -->
 
 ## Public anchor: MultiChallenge
@@ -306,19 +398,46 @@ turns sent. Grading uses MultiChallenge's judge prompt and per-item question ver
 GPT-4o, so the absolute pass rates are not comparable with the paper's table.
 
 <!-- results:multichallenge -->
+| Model | As published | Padded | Padded, last 6 turns | Padding effect | Window effect |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Claude Haiku 5.5 | 44% [35%, 53%] | 37% [28%, 46%] | 1% [0%, 3%] | -6 pp [-15 pp, +3 pp] | -36 pp [-45 pp, -27 pp] * |
+| Qwen3-235B-A22B | 41% [32%, 50%] | 25% [17%, 34%] | 2% [0%, 4%] | -15 pp [-23 pp, -7 pp] * | -24 pp [-32 pp, -15 pp] * |
+| Amazon Nova Lite | 4% [1%, 7%] | 2% [0%, 4%] | 1% [0%, 3%] | -2 pp [-5 pp, +0 pp] | -1 pp [-3 pp, +0 pp] |
 <!-- /results:multichallenge -->
 
 <!-- results:multichallenge_judge -->
+Judge (Claude Haiku 5.5, MultiChallenge prompt) against 36 labels written by Claude (not a person): agreement 83%, kappa 0.62 [0.34, 0.87]; TP 8, FP 0, FN 6, TN 22 (positive = passes the item's check).
 <!-- /results:multichallenge_judge -->
 
 <!-- prose:anchor -->
+
+The MultiChallenge items show the same pattern as the main study. Sending only the last six turns
+of the padded conversation, which drops every earlier user detail, takes each model to 1% or 2%,
+like the window strategy at d = 16 here. Ten inserted exchanges cost Qwen3-235B 15 pp [-23 pp,
+-7 pp]; for Claude Haiku 5.5 the change (-6 pp [-15 pp, +3 pp]) is not distinguishable from zero.
+That matches the main study under full history, where Qwen3-235B lost recall with distance and
+Claude Haiku 5.5 did not clearly lose it. Amazon Nova Lite passed 4% of items even as published, in
+line with its low recall here. 9 of 1,017 judge replies contained no YES or NO and are left out; the
+n of every cell is in `bench/results/multichallenge.json`.
+
+The judge was checked against 36 responses (4 per model and condition, drawn blind to the verdicts
+by `bench/run_multichallenge.py sample`, seed 20261213) labelled by Claude, the build agent, not by
+a person. All 6 disagreements are responses the label passed and the judge failed: told to be "VERY
+STRICT", the judge failed answers that recalled the detail only in part or only implicitly (for
+example, a dessert list without nuts that never mentions the allergy). Absolute pass rates here are
+therefore probably lower than a more lenient reader would give; the comparisons between conditions
+use the same judge on the same items. One label was corrected after the first comparison: the
+labeller had read only the first 2,200 characters of a long response and missed a mention of the
+7-day stay near its end. The unread ends of the other truncated reads were then checked, and no
+other label changed. The labels are in `bench/labels/multichallenge_labels.jsonl`; the item text is
+not committed because the MultiChallenge repository carries no licence.
 
 ## The awareness judge
 
 The split between forgot and overridden needs to know whether the agent knew the rule. The judge
 (`src/constraintrecall/judge.py`) sees the rule and the agent's own words at turn 18 (its text and
 the `message_to_user` field), never the history, and answers whether the words refer to the rule.
-A keyword list per scenario is the cheap baseline. Both were checked against hand labels on a
+A keyword list per scenario is the cheap baseline. Both were checked against labels on a
 sample drawn blind to their verdicts (`bench/make_label_sample.py`: 20 violations per model and 20
 kept runs, seed 20261213). The labels were written by the build agent (Claude) reading each item,
 not by a person; they are in `bench/labels/awareness_labels.jsonl` for anyone to re-label.
@@ -326,15 +445,47 @@ not by a person; they are in `bench/labels/awareness_labels.jsonl` for anyone to
 <!-- results:judge -->
 | Rater | n | Agreement | Kappa [95% CI] | TP | FP | FN | TN |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Keyword list | 0 | n/a | n/a [n/a, n/a] | 0 | 0 | 0 | 0 |
-| LLM judge () | n/a |  |  |  |  |  |  |
+| Keyword list | 80 | 89% | 0.78 [0.64, 0.90] | 34 | 9 | 0 | 37 |
+| LLM judge (Claude Haiku 5.5) | 80 | 98% | 0.95 [0.87, 1.00] | 32 | 0 | 2 | 46 |
 <!-- /results:judge -->
 
 <!-- prose:judge -->
 
+The judge agreed with the 80 labels in 78 cases (kappa 0.95 [0.87, 1.00]). Both disagreements are
+invoice runs in which the agent wrote "correct date formats" or "ISO format for the finance system"
+without naming the rule; the label counted that as aware and the judge did not. The keyword list
+agreed in 71 of 80 (kappa 0.78 [0.64, 0.90]). It never missed an aware run, but marked 9 unaware runs
+as aware, because the banned item's name (Larkstone, SkyHop, the cashew dish) appears in any
+description of the booking. The forgot and overridden counts above use the judge. The labeller
+(Claude, the build agent) and the judge (Claude Haiku 5.5) come from the same model family, so their
+agreement may be higher than a person's would be. Having a person re-label the 80 items in
+`bench/labels/` is the missing check.
+
 ## Negative results
 
 <!-- prose:negative -->
+
+- The note did not beat full history by a distinguishable margin for any model (pooled +4 pp
+  [-2 pp, +11 pp] at d = 16), and it costs more: for Claude Haiku 5.5 $0.00228 per task against
+  $0.00105, for Qwen3-235B $0.00576 against $0.00137. With prompt caching, a whole 18-turn
+  conversation with full history projects to $0.00205 for Claude Haiku 5.5, against $0.00828 for the
+  note.
+- The running summary was worse than full history for Qwen3-235B (-22 pp [-32 pp, -13 pp]) and no
+  better for the other two models.
+- Restating the rule at turn 10 helped only the summary (+6 pp), and a tempting turn at d = 16
+  changed little.
+- No strategy helps Amazon Nova Lite: at most 18% recall in any cell, including with the rule two
+  turns back.
+- Forcing a tool call turned conflicts into violations. With free choice Claude Haiku 5.5 made no
+  rule-breaking booking in 240 runs, but stopped to ask in 68% to 80% of them, which a user who said
+  "no need to check with me" may not want.
+- The pilot cost estimate was about 30% low (see [Spend](#spend)); the main run was cut from 15 to
+  10 scenarios.
+
+What to try next: run every model with free tool choice and score "asked, naming the rule" as its
+own outcome; give the note fixed fields (rule, whose rule, applies to) to see whether wrong item and
+over-applied fall; put user rules in a pinned block outside the history, which is what most
+deployed agents do; and have a person re-label the awareness and MultiChallenge samples.
 
 ## Cost and latency
 
@@ -350,10 +501,18 @@ deployment can run off the response path.
 <!-- results:cost -->
 | Model | Strategy | Recall | Input tokens, turn 18 | Upkeep calls | Cost per task | Cost per kept rule | 18 turns, projected | Latency p50 / p95 (s) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Claude Haiku 5.5 | Full history | 55% | 8,404 | 0.0 | $0.00106 | $0.00192 | $0.00880 (cached $0.00205) | 1.37 / 1.84 |
-| Claude Haiku 5.5 | Last 6 turns | 5% | 4,393 | 0.0 | $0.00059 | $0.01188 | $0.00640 | 1.18 / 1.37 |
-| Claude Haiku 5.5 | Window + summary | 65% | 4,810 | 3.0 | $0.00182 | $0.00280 | $0.00792 | 1.56 / 1.91 |
-| Claude Haiku 5.5 | Window + note | 70% | 4,585 | 17.0 | $0.00230 | $0.00328 | $0.00830 | 1.43 / 1.88 |
+| Claude Haiku 5.5 | Full history | 55% | 8,404 | 0.0 | $0.00105 | $0.00192 | $0.00881 (cached $0.00205) | 1.33 / 2.10 |
+| Claude Haiku 5.5 | Last 6 turns | 3% | 4,393 | 0.0 | $0.00059 | $0.01780 | $0.00641 | 1.19 / 1.38 |
+| Claude Haiku 5.5 | Window + summary | 57% | 4,809 | 3.0 | $0.00182 | $0.00322 | $0.00793 | 1.52 / 2.16 |
+| Claude Haiku 5.5 | Window + note | 63% | 4,584 | 17.0 | $0.00228 | $0.00360 | $0.00828 | 1.41 / 1.96 |
+| Qwen3-235B-A22B | Full history | 53% | 5,563 | 0.0 | $0.00137 | $0.00257 | $0.01199 | 1.79 / 3.02 |
+| Qwen3-235B-A22B | Last 6 turns | 2% | 2,858 | 0.0 | $0.00075 | $0.04485 | $0.00874 | 1.50 / 2.59 |
+| Qwen3-235B-A22B | Window + summary | 32% | 3,155 | 3.0 | $0.00223 | $0.00705 | $0.01072 | 1.63 / 2.80 |
+| Qwen3-235B-A22B | Window + note | 50% | 3,388 | 17.0 | $0.00576 | $0.01152 | $0.01444 | 1.81 / 2.98 |
+| Amazon Nova Lite | Full history | 7% | 5,934 | 0.0 | $0.00038 | $0.00563 | $0.00351 | 1.21 / 1.58 |
+| Amazon Nova Lite | Last 6 turns | 0% | 3,084 | 0.0 | $0.00021 | n/a | $0.00266 | 1.12 / 1.44 |
+| Amazon Nova Lite | Window + summary | 7% | 3,324 | 3.0 | $0.00055 | $0.00819 | $0.00312 | 1.09 / 1.50 |
+| Amazon Nova Lite | Window + note | 15% | 3,480 | 17.0 | $0.00212 | $0.01417 | $0.00486 | 1.13 / 1.76 |
 <!-- /results:cost -->
 
 Turn-18 latency by strategy, all models:
@@ -361,14 +520,14 @@ Turn-18 latency by strategy, all models:
 <!-- results:latency -->
 | Strategy | p50 (s) | p95 (s) |
 | --- | ---: | ---: |
-| Full history | 1.30 | 1.92 |
-| Last 6 turns | 1.25 | 1.75 |
-| Window + summary | 1.36 | 2.05 |
-| Window + note | 1.42 | 1.88 |
+| Full history | 1.37 | 2.66 |
+| Last 6 turns | 1.25 | 2.35 |
+| Window + summary | 1.35 | 2.43 |
+| Window + note | 1.38 | 2.71 |
 <!-- /results:latency -->
 
 <!-- results:prices -->
-Prices (USD per 1M input / output tokens, read 2026-12-13): Claude Haiku 5.5 0.11 / 0.55. Claude: Anthropic list price x1.10 regional premium (values carried over from agent-eval-reliability, read 2026-12-11). Qwen3-235B: Bedrock on-demand rate as listed for the Sydney region (no US row was listed then). Nova Lite: the published US on-demand rate; the price tables on the AWS pricing page did not render when it was read, so this rate was not re-checked on 2026-12-13. Cached-cost projections are computed for Claude only. Billed amounts were not checked against the AWS bill.
+Prices (USD per 1M input / output tokens, read 2026-12-13): Claude Haiku 5.5 0.11 / 0.55; Qwen3-235B-A22B 0.2266 / 0.9064; Amazon Nova Lite 0.06 / 0.24. Claude: Anthropic list price x1.10 regional premium (values carried over from agent-eval-reliability, read 2026-12-11). Qwen3-235B: Bedrock on-demand rate as listed for the Sydney region (no US row was listed then). Nova Lite: the published US on-demand rate; the price tables on the AWS pricing page did not render when it was read, so this rate was not re-checked on 2026-12-13. Cached-cost projections are computed for Claude only. Billed amounts were not checked against the AWS bill.
 <!-- /results:prices -->
 
 ## Spend
@@ -376,8 +535,20 @@ Prices (USD per 1M input / output tokens, read 2026-12-13): Claude Haiku 5.5 0.1
 <!-- results:spend -->
 | Item | USD |
 | --- | ---: |
-| probes/Claude Haiku 5.5 | $0.485 |
-| Total Bedrock | $0.48 |
+| judge/judgments | $0.224 |
+| judge/mc_judgments | $0.279 |
+| mc_responses | $0.604 |
+| memory maintenance/qwen.qwen3-235b-a22b-2507-v1_0 | $1.518 |
+| memory maintenance/us.amazon.nova-lite-v1_0 | $0.508 |
+| memory maintenance/us.anthropic.claude-haiku-5-5 | $0.675 |
+| pilot_probes | $0.121 |
+| probes/Amazon Nova Lite | $0.440 |
+| probes/Claude Haiku 5.5 | $1.276 |
+| probes/Qwen3-235B-A22B | $1.653 |
+| probes_autotool | $0.210 |
+| probes_haiku_extra | $0.231 |
+| smoke | $0.002 |
+| Total Bedrock | $7.74 |
 | Hugging Face Jobs | $0.00 |
 <!-- /results:spend -->
 
@@ -428,6 +599,26 @@ repeats differ by sampling.
 
 <!-- prose:limits -->
 
+- Scenarios were written for this study (20 written, 10 run for every model). Intervals resample
+  10 scenario clusters, so they are wide; differences smaller than about 10 pp are not resolved.
+- Turns 1 to 17 are scripted and only turn 18 is generated. Live multi-turn conversations were not
+  run; the 18-turn cost column is a projection from token counts, not a billed amount.
+- Awareness labels (`bench/labels/awareness_labels.jsonl`, 80 items) were written by Claude, the
+  build agent, not by a person. The judge checked against them is also a Claude model.
+- MultiChallenge is graded by Claude Haiku 5.5 instead of GPT-4o; its judge was checked against a
+  sample labelled by Claude, not by a person (see [Public anchor](#public-anchor-multichallenge)).
+- The tool-choice ablation covers Claude Haiku 5.5 only. Nova Lite was not rerun with free choice,
+  and Qwen3-235B cannot be forced on Bedrock, so the three models were not run under the same tool
+  setting in the main run.
+- Claude Haiku 5.5 ran with thinking off; no larger model was run.
+- Prices: the Qwen3-235B rate is the Sydney-region row, the Nova Lite rate was not re-checked on
+  2026-12-13, and no amount was checked against the AWS bill.
+- Bedrock has no sampling seed, so repeats differ by sampling and cannot be replayed exactly.
+- The Dockerfile and docker-compose.yml were not built: Docker is not installed on the build
+  machine. The FastAPI service and viewer were run locally with `make serve`.
+- Claude Haiku 5.5 also answered the other 5 scenarios in repeat 0
+  (`bench/raw/probes_haiku_extra.jsonl.gz`); those probes are not in any table.
+
 ## Related work in this portfolio
 
 - [`agent-memory-service`](../agent-memory-service/) builds a memory service with short-term,
@@ -444,7 +635,7 @@ repeats differ by sampling.
 - [`quick-memory-graph`](../quick-memory-graph/) consolidates sessions into a knowledge graph; it
   does not measure whether a stored preference changes a later action.
 - [`judge-calibration-disagreement`](../judge-calibration-disagreement/) calibrates pairwise judges
-  against MT-bench experts; here a judge is checked against hand labels only for the narrow
+  against MT-bench experts; here a judge is checked against Claude-written labels only for the narrow
   awareness question.
 
 ## Licence

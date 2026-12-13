@@ -22,10 +22,11 @@ bench: data       ## main run, tool-choice ablation, MultiChallenge, awareness j
 	uv run python bench/run_bench.py --design main --repeats 0 1 2 --scenarios 10 --cap 7.4
 	uv run python bench/run_bench.py --design toolchoice --models us.anthropic.claude-haiku-5-5 \
 	  --repeats 0 1 2 --scenarios 10 --tool-choice auto --out bench/raw/probes_autotool.jsonl --cap 9.5
+	uv run python bench/make_label_sample.py   # then label bench/labels/to_label.jsonl (here: labelled by Claude, see README)
+	uv run python bench/run_judge.py --model us.anthropic.claude-haiku-5-5
 	uv run python bench/run_multichallenge.py respond
 	uv run python bench/run_multichallenge.py judge
-	uv run python bench/make_label_sample.py   # then label bench/labels/to_label.jsonl by hand
-	uv run python bench/run_judge.py --model us.anthropic.claude-haiku-5-5
+	uv run python bench/run_multichallenge.py sample   # then label it into bench/labels/multichallenge_labels.jsonl
 	$(MAKE) report
 	gzip -kf bench/raw/*.jsonl
 

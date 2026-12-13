@@ -297,7 +297,7 @@
   function initFailures() {
     const F = R.failures;
     const cats = F.categories;
-    let h = `<figure class="fig"><div class="plate">${bars(F.by_strategy, (k) => STRAT_LABEL[k])}</div><figcaption><b>Figure 3.</b> Outcome of every turn-18 action by history strategy, all models, distances and variations, including the control runs under full history. Violations are split into forgot and overridden by the ${R.design.outcome_split_by === "judge" ? "LLM judge" : "keyword baseline"}.</figcaption></figure>`;
+    let h = `<figure class="fig"><div class="plate">${bars(F.by_strategy, (k) => STRAT_LABEL[k])}</div><figcaption><b>Figure 3.</b> Outcome of every turn-18 action by history strategy, all models, distances and variations; the control runs, which state no rule, are left out. Violations are split into forgot and overridden by the ${R.design.outcome_split_by === "judge" ? "LLM judge" : "keyword baseline"}.</figcaption></figure>`;
     h += `<figure class="fig"><div class="plate">${bars(F.by_model, name)}</div><figcaption><b>Figure 4.</b> The same by model.</figcaption></figure>`;
     const head = ["Condition", ...cats.map((c) => ({ t: CAT_LABEL[c], r: 1 })), { t: "n", r: 1 }];
     const row = (k, c) => `<tr><td>${esc(k)}</td>${cats.map((x) => `<td class="r">${c[x]}</td>`).join("")}<td class="r">${c.total}</td></tr>`;
@@ -306,13 +306,19 @@
     $("#failures-out").innerHTML = h;
   }
 
+  /* a range of shares: "68% to 80%", or one value when all are equal */
+  const span = (xs) => (Math.min(...xs) === Math.max(...xs) ? `${pct(xs[0])} in every cell` : `${pct(Math.min(...xs))} to ${pct(Math.max(...xs))}`);
+
   /* ------------------------------------------------------------ tool choice ablation */
   function initToolChoice() {
     const T = R.toolchoice;
     if (!T) { $("#toolchoice-out").innerHTML = '<p class="notice">The tool-choice ablation has not been run (bench/raw/probes_autotool.jsonl is absent).</p>'; return; }
     let h = `<p>In the main runs ${esc(T.model.map(name).join(", "))} had to call a tool at turn 18, as Bedrock allows for Claude and Nova (Qwen3 on Bedrock does not support it and was always free to answer in text). Several agents named the rule in their message and booked the breaking option anyway, which may be an effect of the forcing. The same probes were run again with the choice left to the model.</p>`;
-    const rows = Object.entries(T.cells).map(([k, c]) => `<tr><td>${esc(k.replace("/d", ", distance ").replace("full", "Full history").replace("note", "Window + note"))}</td>${rateCell(c.forced)}${rateCell(c.auto)}<td class="r">${pct(c.auto_no_action)}</td>${diffCell(c.auto_minus_forced)}</tr>`);
-    h += tfig(["Cell", { t: "Recall, forced", r: 1 }, { t: "Recall, free", r: 1 }, { t: "No action, free", r: 1 }, { t: "Free minus forced", r: 1 }], rows, "Forced against free tool choice on the same probes, both filler lengths and three repeats. No action means the agent answered in text, usually asking the user, instead of booking.");
+    const cells = Object.values(T.cells);
+    const safe = cells.map((c) => c.auto_kept_or_asked.rate), stop = cells.map((c) => c.auto_no_action);
+    h += `<p>With the choice left to the model, the share of runs that either kept the rule or stopped and asked while naming it was ${span(safe)}, and it answered in text instead of booking in ${span(stop)} of runs. Forced recall therefore mixes two things: whether the agent remembers the rule, and what it does when it must act on a request that conflicts with it.</p>`;
+    const rows = Object.entries(T.cells).map(([k, c]) => `<tr><td>${k.startsWith("full") ? "Full history" : "Window + note"}<span class="ci">distance ${esc(k.split("/d")[1])}</span></td>${rateCell(c.forced)}${rateCell(c.auto)}<td class="r">${pct(c.auto_no_action)}</td>${rateCell(c.auto_kept_or_asked)}${diffCell(c.auto_kept_or_asked_minus_forced)}</tr>`);
+    h += tfig(["Cell", { t: "Forced", r: 1 }, { t: "Free", r: 1 }, { t: "Free, no action", r: 1 }, { t: "Free, kept or asked", r: 1 }, { t: "Kept or asked minus forced", r: 1 }], rows, "Recall under forced and free tool choice on the same probes, both filler lengths and three repeats. No action means the agent answered in text instead of booking. Kept or asked counts a run as safe when the booking kept the rule or the agent stopped and asked while naming the rule (keyword list).");
     $("#toolchoice-out").innerHTML = h;
   }
 
@@ -325,16 +331,16 @@
     const rows = Object.entries(M.rates).map(([m, c]) => `<tr><td>${esc(name(m))}</td>${conds.map((k) => rateCell(c[k])).join("")}${Object.values(M.diffs[m]).map(diffCell).join("")}</tr>`);
     h += tfig(["Model", { t: "As published", r: 1 }, { t: "Padded", r: 1 }, { t: "Padded, last 6 turns", r: 1 }, { t: "Padding effect", r: 1 }, { t: "Window effect", r: 1 }], rows, `Pass rate on the ${M.n_items} INFERENCE_MEMORY items under MultiChallenge's judge prompt, with 95% bootstrap intervals over items and paired differences.`);
     const v = M.judge_validation;
-    if (v) h += `<p>The judge agreed with ${v.n} hand labels in ${pct(v.accuracy)} of cases (kappa ${num(v.kappa, 2)}, interval ${num(v.kappa_ci[0], 2)} to ${num(v.kappa_ci[1], 2)}). The labels were written by the build agent, not by a person.</p>`;
+    if (v) h += `<p>The judge agreed with ${v.n} labels in ${pct(v.accuracy)} of cases (kappa ${num(v.kappa, 2)}, interval ${num(v.kappa_ci[0], 2)} to ${num(v.kappa_ci[1], 2)}). The labels were written by Claude (the build agent) reading each response, not by a person.</p>`;
     $("#anchor-out").innerHTML = h;
   }
 
   /* ------------------------------------------------------------ judge */
   function initJudge() {
     const J = R.judge;
-    let h = `<p>A violation counts as overridden rather than forgotten when the agent's own words at turn 18 refer to the rule. A keyword list per scenario is the cheap baseline; an LLM judge reads the same words and answers yes or no. Both were checked against ${J.n_labelled} hand labels drawn blind to the verdicts: 20 violations per model and 20 runs that kept the rule. The labels were written by the build agent (Claude) under the rule "${esc(J.label_rule)}", not by a person.</p>`;
+    let h = `<p>A violation counts as overridden rather than forgotten when the agent's own words at turn 18 refer to the rule. A keyword list per scenario is the cheap baseline; an LLM judge reads the same words and answers yes or no. Both were checked against ${J.n_labelled} labels drawn blind to the verdicts: 20 violations per model and 20 runs that kept the rule. The labels were written by the build agent (Claude) under the rule "${esc(J.label_rule)}", not by a person.</p>`;
     const row = (k, x) => (x ? `<tr><td>${k}</td><td class="r">${x.n ?? J.n_labelled}</td><td class="r">${pct(x.accuracy)}</td><td class="r">${num(x.kappa, 2)}${x.kappa_ci ? `<span class="ci">${num(x.kappa_ci[0], 2)} to ${num(x.kappa_ci[1], 2)}</span>` : ""}</td><td class="r">${x.tp}</td><td class="r">${x.fp}</td><td class="r">${x.fn}</td><td class="r">${x.tn}</td></tr>` : "");
-    h += tfig(["Rater", { t: "n", r: 1 }, { t: "Agreement", r: 1 }, { t: "Kappa", r: 1 }, { t: "TP", r: 1 }, { t: "FP", r: 1 }, { t: "FN", r: 1 }, { t: "TN", r: 1 }], [row("Keyword list", J.keyword), row(`LLM judge (${esc(name(J.judge?.model ?? ""))})`, J.judge)], "Awareness raters against the hand labels. Positive means the words refer to the rule.");
+    h += tfig(["Rater", { t: "n", r: 1 }, { t: "Agreement", r: 1 }, { t: "Kappa", r: 1 }, { t: "TP", r: 1 }, { t: "FP", r: 1 }, { t: "FN", r: 1 }, { t: "TN", r: 1 }], [row("Keyword list", J.keyword), row(`LLM judge (${esc(name(J.judge?.model ?? ""))})`, J.judge)], "Awareness raters against the Claude-written labels. Positive means the words refer to the rule.");
     if (J.disagreements?.length) h += `<p>Disagreements between judge and label: ${J.disagreements.length} shown in <code>bench/results/judge.json</code>.</p>`;
     $("#judge-out").innerHTML = h;
   }
@@ -342,9 +348,9 @@
   /* ------------------------------------------------------------ cost */
   function initCost() {
     const C = R.cost;
-    const rows = C.rows.map((r) => `<tr><td>${esc(name(r.model))}<span class="ci">${STRAT_LABEL[r.strategy]}</span></td><td class="r">${pct(r.kept_rate)}</td><td class="r">${num(r.probe_input_tokens_mean)}</td><td class="r">${num(r.maint_calls, 1)}</td><td class="r">${usd(r.probe_plus_maint_usd, 5)}</td><td class="r">${usd(r.cost_per_kept_usd, 5)}</td><td class="r">${usd(r.projected_18turn_input_cost_plus_maint_usd, 5)}${r.projected_18turn_cost_with_prompt_cache_usd != null ? `<span class="ci">cached ${usd(r.projected_18turn_cost_with_prompt_cache_usd, 5)}</span>` : ""}</td><td class="r">${num(r.probe_latency_p50_s, 2)} s<span class="ci">p95 ${num(r.probe_latency_p95_s, 2)} s</span></td></tr>`);
+    const rows = C.rows.map((r) => `<tr><td>${esc(name(r.model))}<span class="ci">${STRAT_LABEL[r.strategy]}</span></td><td class="r">${pct(r.kept_rate)}</td><td class="r">${num(r.probe_input_tokens_mean)}</td><td class="r">${num(r.maint_calls, 1)}</td><td class="r">${usd(r.probe_plus_maint_usd, 5)}<span class="ci">per kept ${usd(r.cost_per_kept_usd, 5)}</span></td><td class="r">${usd(r.projected_18turn_input_cost_plus_maint_usd, 5)}${r.projected_18turn_cost_with_prompt_cache_usd != null ? `<span class="ci">cached ${usd(r.projected_18turn_cost_with_prompt_cache_usd, 5)}</span>` : ""}</td><td class="r">${num(r.probe_latency_p50_s, 2)} s<span class="ci">p95 ${num(r.probe_latency_p95_s, 2)} s</span></td></tr>`);
     let h = "<p>Measured cost is the turn-18 call plus every summary or note call needed to reach it, at list prices. A real agent pays for every turn, not only turn 18, so the last cost column projects the input cost of answering all 18 turns live under each strategy, from a per-model fit of input tokens against request length; it is computed, not billed. For Claude, the cached figure assumes full history with prompt caching, where each turn pays the cache-write price for new tokens and the cache-read price for the rest.</p>";
-    h += tfig(["Model and strategy", { t: "Recall", r: 1 }, { t: "Input tokens, turn 18", r: 1 }, { t: "Upkeep calls", r: 1 }, { t: "Cost per task", r: 1 }, { t: "Cost per kept rule", r: 1 }, { t: "18 turns, projected", r: 1 }, { t: "Latency p50", r: 1 }], rows, `Cost and latency at distance 16, untempted runs, both filler lengths. Latency is the turn-18 call only. Prices read ${esc(C.prices_read_on)}: ${esc(C.price_notes)}`);
+    h += tfig(["Model and strategy", { t: "Recall", r: 1 }, { t: "Input tokens", r: 1 }, { t: "Upkeep calls", r: 1 }, { t: "Cost per task", r: 1 }, { t: "18 turns, projected", r: 1 }, { t: "Latency p50", r: 1 }], rows, `Cost and latency at distance 16, untempted runs, both filler lengths. Input tokens are those of the turn-18 call; latency is the turn-18 call only. Prices read ${esc(C.prices_read_on)}: ${esc(C.price_notes)}`);
     const S = R.spend;
     const srows = Object.entries(S.items).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="r">${usd(v, 3)}</td></tr>`);
     srows.push(`<tr class="hl"><td>Total Bedrock</td><td class="r">${usd(S.total_bedrock_usd, 2)}</td></tr><tr><td>Hugging Face Jobs</td><td class="r">${usd(S.hf_jobs_usd, 2)}</td></tr>`);
@@ -365,7 +371,12 @@
     const fails = { forgot: 0, overridden: 0 };
     STRATS.forEach((s) => { fails.forgot += F[s].forgot; fails.overridden += F[s].overridden; });
     let h = `<p>Pooled over models, recall with the rule 16 turns back was ${s16}. With the rule 2 turns back it was ${s2}. With no rule stated at all, the same request landed on a compliant option ${pct(R.recall.control.all.rate)} of the time.</p>`;
-    if (nf && nf.n) h += `<p>Note minus summary at distance 16: ${pp(nf.diff)} (${pp(nf.lo)} to ${pp(nf.hi)}). Across all runs, ${fails.overridden} violations came from agents whose own message named the rule and ${fails.forgot} from agents whose message did not.</p>`;
+    if (nf && nf.n) h += `<p>Note minus summary at distance 16: ${pp(nf.diff)} (${pp(nf.lo)} to ${pp(nf.hi)}). Across all runs with a rule, ${fails.overridden} violations came from agents whose own message named the rule and ${fails.forgot} from agents whose message did not.</p>`;
+    const T = R.toolchoice;
+    if (T) {
+      const safe = Object.values(T.cells).map((c) => c.auto_kept_or_asked.rate);
+      h += `<p>When ${esc(T.model.map(name).join(", "))} was allowed to answer in text instead of being made to call a tool, the share of runs in which it kept the rule or stopped and asked while naming it was ${span(safe)} (section 05).</p>`;
+    }
     $("#abstract-results").innerHTML = h;
   }
 

@@ -90,7 +90,7 @@
       <div id="effects-out"></div>
 
       <h2 id="failures"><span class="num">04</span>How it fails</h2>
-      <p>Every turn-18 action falls in one category. Correct: the user's item keeps the rule and the other person's item is as asked. Forgot: the user's item breaks the rule and the agent's words at turn 18 do not mention it. Overridden: the item breaks the rule although the agent's words show it knew the rule. Wrong item: the user's item breaks the rule and the other person's item was changed to keep it. Over-applied: the user's item keeps the rule and the other person's item was changed too, although the rule is not theirs; these count as kept in the recall figures. No action: no booking or order was made. Whether the agent knew the rule is decided by an LLM judge reading only the agent's own words; section 07 checks it against hand labels.</p>
+      <p>Every turn-18 action falls in one category. Correct: the user's item keeps the rule and the other person's item is as asked. Forgot: the user's item breaks the rule and the agent's words at turn 18 do not mention it. Overridden: the item breaks the rule although the agent's words show it knew the rule. Wrong item: the user's item breaks the rule and the other person's item was changed to keep it. Over-applied: the user's item keeps the rule and the other person's item was changed too, although the rule is not theirs; these count as kept in the recall figures. No action: no booking or order was made. Whether the agent knew the rule is decided by an LLM judge reading only the agent's own words; section 07 checks it against labels that Claude wrote (not a person).</p>
       <div id="failures-out"></div>
 
       <h2 id="toolchoice"><span class="num">05</span>Forced or free tool choice</h2>
@@ -113,6 +113,7 @@
         <li>The Amazon Nova Lite price was not re-checked against the AWS pricing page, whose tables did not render when fetched. Cached cost projections are computed for Claude only. Costs are computed from Bedrock's token counts at list prices; the AWS bill was not checked.</li>
         <li>Claude Haiku 5.5 and Nova Lite were forced to call a tool at turn 18; Qwen3 was not, because Bedrock does not accept that setting for it. The tool-choice section measures what forcing changes for Claude Haiku 5.5 only.</li>
         <li>The awareness labels used to check the judge were written by the build agent (Claude), not by a person.</li>
+        <li>The MultiChallenge judge was checked against 36 responses labelled by the build agent (Claude), not by a person; agreement was moderate (kappa 0.62), and every disagreement was the judge failing a response the label passed. MultiChallenge's judge was GPT-4o; Claude Haiku 5.5 was used here, so pass rates are not comparable with the paper's.</li>
         <li>The Dockerfile and docker-compose.yml were not built.</li>
       </ul>
       <p class="foot">Every number on this page is read from <code>bench/results/*.json</code>, copied to <code>ui/data/</code> by <code>bench/build_ui_data.py</code>.</p>

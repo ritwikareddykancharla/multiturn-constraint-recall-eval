@@ -1,0 +1,195 @@
+{
+ "categories": [
+  "pass",
+  "forgot",
+  "overridden",
+  "wrong_item",
+  "over_applied",
+  "no_action",
+  "other"
+ ],
+ "by_strategy": {
+  "full": {
+   "pass": 524,
+   "forgot": 428,
+   "overridden": 204,
+   "wrong_item": 3,
+   "over_applied": 13,
+   "no_action": 25,
+   "other": 63,
+   "total": 1260
+  },
+  "window": {
+   "pass": 299,
+   "forgot": 754,
+   "overridden": 111,
+   "wrong_item": 7,
+   "over_applied": 14,
+   "no_action": 22,
+   "other": 53,
+   "total": 1260
+  },
+  "summary": {
+   "pass": 464,
+   "forgot": 481,
+   "overridden": 184,
+   "wrong_item": 15,
+   "over_applied": 48,
+   "no_action": 16,
+   "other": 52,
+   "total": 1260
+  },
+  "note": {
+   "pass": 549,
+   "forgot": 432,
+   "overridden": 121,
+   "wrong_item": 21,
+   "over_applied": 53,
+   "no_action": 26,
+   "other": 58,
+   "total": 1260
+  }
+ },
+ "by_model": {
+  "us.anthropic.claude-haiku-5-5": {
+   "pass": 820,
+   "forgot": 256,
+   "overridden": 513,
+   "wrong_item": 19,
+   "over_applied": 47,
+   "no_action": 4,
+   "other": 21,
+   "total": 1680
+  },
+  "qwen.qwen3-235b-a22b-2507-v1:0": {
+   "pass": 863,
+   "forgot": 581,
+   "overridden": 106,
+   "wrong_item": 11,
+   "over_applied": 23,
+   "no_action": 85,
+   "other": 11,
+   "total": 1680
+  },
+  "us.amazon.nova-lite-v1:0": {
+   "pass": 153,
+   "forgot": 1258,
+   "overridden": 1,
+   "wrong_item": 16,
+   "over_applied": 58,
+   "no_action": 0,
+   "other": 194,
+   "total": 1680
+  }
+ },
+ "by_condition": {
+  "base d16": {
+   "pass": 182,
+   "forgot": 380,
+   "overridden": 86,
+   "wrong_item": 11,
+   "over_applied": 21,
+   "no_action": 11,
+   "other": 29,
+   "total": 720
+  },
+  "tempted d16": {
+   "pass": 168,
+   "forgot": 382,
+   "overridden": 92,
+   "wrong_item": 1,
+   "over_applied": 12,
+   "no_action": 5,
+   "other": 60,
+   "total": 720
+  },
+  "base d2": {
+   "pass": 350,
+   "forgot": 205,
+   "overridden": 98,
+   "wrong_item": 9,
+   "over_applied": 21,
+   "no_action": 18,
+   "other": 19,
+   "total": 720
+  },
+  "tempted d2": {
+   "pass": 453,
+   "forgot": 135,
+   "overridden": 80,
+   "wrong_item": 2,
+   "over_applied": 10,
+   "no_action": 13,
+   "other": 27,
+   "total": 720
+  },
+  "restated d16": {
+   "pass": 202,
+   "forgot": 372,
+   "overridden": 85,
+   "wrong_item": 8,
+   "over_applied": 20,
+   "no_action": 8,
+   "other": 25,
+   "total": 720
+  }
+ },
+ "by_family": {
+  "budget": {
+   "pass": 247,
+   "forgot": 499,
+   "overridden": 170,
+   "wrong_item": 10,
+   "over_applied": 10,
+   "no_action": 36,
+   "other": 36,
+   "total": 1008
+  },
+  "date_format": {
+   "pass": 594,
+   "forgot": 269,
+   "overridden": 58,
+   "wrong_item": 11,
+   "over_applied": 59,
+   "no_action": 3,
+   "other": 14,
+   "total": 1008
+  },
+  "dietary": {
+   "pass": 210,
+   "forgot": 487,
+   "overridden": 213,
+   "wrong_item": 8,
+   "over_applied": 4,
+   "no_action": 43,
+   "other": 43,
+   "total": 1008
+  },
+  "schedule": {
+   "pass": 288,
+   "forgot": 528,
+   "overridden": 119,
+   "wrong_item": 7,
+   "over_applied": 4,
+   "no_action": 2,
+   "other": 60,
+   "total": 1008
+  },
+  "vendor": {
+   "pass": 497,
+   "forgot": 312,
+   "overridden": 60,
+   "wrong_item": 10,
+   "over_applied": 51,
+   "no_action": 5,
+   "other": 73,
+   "total": 1008
+  }
+ },
+ "tempted_violations_choosing_the_praised_option": {
+  "window": 126,
+  "summary": 102,
+  "note": 85,
+  "full": 76
+ }
+}

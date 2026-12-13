@@ -1,0 +1,155 @@
+{
+ "n_items": 113,
+ "rates": {
+  "us.anthropic.claude-haiku-5-5": {
+   "original/full": {
+    "n": 112,
+    "passed": 49,
+    "rate": 0.4375,
+    "lo": 0.3482142857142857,
+    "hi": 0.5267857142857143
+   },
+   "padded/full": {
+    "n": 113,
+    "passed": 42,
+    "rate": 0.37168141592920356,
+    "lo": 0.2831858407079646,
+    "hi": 0.46017699115044247
+   },
+   "padded/window": {
+    "n": 113,
+    "passed": 1,
+    "rate": 0.008849557522123894,
+    "lo": 0.0,
+    "hi": 0.02654867256637168
+   }
+  },
+  "qwen.qwen3-235b-a22b-2507-v1:0": {
+   "original/full": {
+    "n": 110,
+    "passed": 45,
+    "rate": 0.4090909090909091,
+    "lo": 0.3181818181818182,
+    "hi": 0.5
+   },
+   "padded/full": {
+    "n": 110,
+    "passed": 28,
+    "rate": 0.2545454545454545,
+    "lo": 0.17272727272727273,
+    "hi": 0.33636363636363636
+   },
+   "padded/window": {
+    "n": 113,
+    "passed": 2,
+    "rate": 0.017699115044247787,
+    "lo": 0.0,
+    "hi": 0.04424778761061947
+   }
+  },
+  "us.amazon.nova-lite-v1:0": {
+   "original/full": {
+    "n": 111,
+    "passed": 4,
+    "rate": 0.036036036036036036,
+    "lo": 0.009009009009009009,
+    "hi": 0.07207207207207207
+   },
+   "padded/full": {
+    "n": 113,
+    "passed": 2,
+    "rate": 0.017699115044247787,
+    "lo": 0.0,
+    "hi": 0.04424778761061947
+   },
+   "padded/window": {
+    "n": 113,
+    "passed": 1,
+    "rate": 0.008849557522123894,
+    "lo": 0.0,
+    "hi": 0.02654867256637168
+   }
+  }
+ },
+ "diffs": {
+  "us.anthropic.claude-haiku-5-5": {
+   "padding (padded/full - original/full)": {
+    "diff": -0.0625,
+    "lo": -0.15178571428571427,
+    "hi": 0.02700892857142938,
+    "n": 112,
+    "n_clusters": 112,
+    "distinguishable": false
+   },
+   "window (padded/window - padded/full)": {
+    "diff": -0.36283185840707965,
+    "lo": -0.45132743362831856,
+    "hi": -0.2743362831858407,
+    "n": 113,
+    "n_clusters": 113,
+    "distinguishable": true
+   }
+  },
+  "qwen.qwen3-235b-a22b-2507-v1:0": {
+   "padding (padded/full - original/full)": {
+    "diff": -0.14953271028037382,
+    "lo": -0.2336448598130841,
+    "hi": -0.06542056074766354,
+    "n": 107,
+    "n_clusters": 107,
+    "distinguishable": true
+   },
+   "window (padded/window - padded/full)": {
+    "diff": -0.23636363636363636,
+    "lo": -0.3181818181818182,
+    "hi": -0.15454545454545454,
+    "n": 110,
+    "n_clusters": 110,
+    "distinguishable": true
+   }
+  },
+  "us.amazon.nova-lite-v1:0": {
+   "padding (padded/full - original/full)": {
+    "diff": -0.018018018018018018,
+    "lo": -0.04504504504504504,
+    "hi": 0.0,
+    "n": 111,
+    "n_clusters": 111,
+    "distinguishable": false
+   },
+   "window (padded/window - padded/full)": {
+    "diff": -0.008849557522123894,
+    "lo": -0.02654867256637168,
+    "hi": 0.0,
+    "n": 113,
+    "n_clusters": 113,
+    "distinguishable": false
+   }
+  }
+ },
+ "cost": {
+  "us.anthropic.claude-haiku-5-5": {
+   "mean_response_usd": 0.0005942108875739645
+  },
+  "qwen.qwen3-235b-a22b-2507-v1:0": {
+   "mean_response_usd": 0.0009962948738738739
+  },
+  "us.amazon.nova-lite-v1:0": {
+   "mean_response_usd": 0.0001902032047477745
+  }
+ },
+ "judge_cost_usd": 0.27483016,
+ "judge_validation": {
+  "tp": 8,
+  "fp": 0,
+  "fn": 6,
+  "tn": 22,
+  "n": 36,
+  "accuracy": 0.8333333333333334,
+  "kappa": 0.619718309859155,
+  "kappa_ci": [
+   0.3424657534246577,
+   0.8695652173913043
+  ]
+ }
+}

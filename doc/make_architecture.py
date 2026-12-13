@@ -52,7 +52,7 @@ d.box("raw", 360, 520, 230, 90, "bench/raw/*.jsonl\nprobes, upkeep memo,\njudgme
       stroke=STROKE_YELLOW, size=14)
 d.box("grade", 680, 520, 260, 90, "Grader (code): turn-18 call\nkept, wrong item,\nover-applied, violated", bg=BG_BLUE,
       stroke=STROKE_BLUE, size=14)
-d.box("judge", 1030, 520, 230, 90, "Awareness judge\nagent's words -> yes/no\nchecked vs hand labels", bg=BG_GREEN,
+d.box("judge", 1030, 520, 230, 90, "Awareness judge\nagent's words -> yes/no\nchecked vs Claude labels", bg=BG_GREEN,
       stroke=STROKE_GREEN, size=14)
 
 # row 4: outputs

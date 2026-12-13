@@ -3,7 +3,7 @@
 It is needed only to split a violation into `forgot` and `overridden`; whether the constraint was
 kept is always decided by `grading.grade_action`. The judge sees the constraint and the agent's own
 words on turn 18 (any text plus the message_to_user field) and the action it took, nothing else.
-It is validated against hand labels (bench/labels/awareness_labels.jsonl) before use.
+It is checked against labels written by Claude, not by a person (bench/labels/awareness_labels.jsonl).
 """
 
 from __future__ import annotations

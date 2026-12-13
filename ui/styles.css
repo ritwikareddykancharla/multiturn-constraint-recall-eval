@@ -113,9 +113,9 @@ svg text { font-family: var(--mono); }
 .tablewrap { margin: 2rem 0; overflow: auto; background: var(--card); border: 1px solid var(--ink); }
 .fig .tablewrap { margin: 0; }
 table { border-collapse: collapse; width: 100%; font-size: .95rem; line-height: 1.45; }
-th { font: 500 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; text-align: left; padding: 12px 14px; background: var(--block); color: var(--on-block); white-space: nowrap; }
-td { padding: 11px 14px; border-top: 1px solid var(--rule); color: var(--body); vertical-align: top; }
-td:first-child { color: var(--ink); }
+th { font: 500 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; text-align: left; padding: 12px 14px; background: var(--block); color: var(--on-block); vertical-align: bottom; }
+td { padding: 11px 12px; border-top: 1px solid var(--rule); color: var(--body); vertical-align: top; }
+td:first-child { color: var(--ink); min-width: 9.5rem; }
 .r { text-align: right; font-family: var(--mono); font-size: .82rem; white-space: nowrap; }
 th.r { font-size: 10.5px; }
 td .ci { display: block; color: var(--soft); font-size: .72rem; }
@@ -175,7 +175,7 @@ mark { background: none; color: var(--ink); font-weight: 600; box-shadow: inset 
 .post-body .verdict p { margin: 6px 0 0; font: 400 .98rem/1.5 var(--read); }
 .kv { width: 100%; font: 400 11px/1.5 var(--mono); }
 .kv td { padding: 5px 8px 5px 0; border-top: 1px dashed var(--rule); color: var(--body); }
-.kv td:first-child { color: var(--soft); width: 38%; }
+.kv td:first-child { color: var(--soft); width: 38%; min-width: 0; }
 .kv .x { color: var(--bad); }
 .kv td.words { font: 400 .92rem/1.5 var(--read); color: var(--body); }
 .kv .ok { color: var(--accent-text); }

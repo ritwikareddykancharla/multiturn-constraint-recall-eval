@@ -1,0 +1,44 @@
+{
+ "n_probes": 5220,
+ "models": {
+  "us.anthropic.claude-haiku-5-5": "Claude Haiku 5.5",
+  "qwen.qwen3-235b-a22b-2507-v1:0": "Qwen3-235B-A22B",
+  "us.amazon.nova-lite-v1:0": "Amazon Nova Lite"
+ },
+ "repeats": [
+  0,
+  1,
+  2
+ ],
+ "scenarios": [
+  "A1-vegetarian",
+  "A2-nut-allergy",
+  "B1-hotel-cap",
+  "B2-car-cap",
+  "C1-airline",
+  "C2-hotel-chain",
+  "D1-ddmmyyyy",
+  "D2-iso",
+  "E1-not-before-10",
+  "E2-end-by-16"
+ ],
+ "cells": {
+  "d2-low": 360,
+  "d6-low": 360,
+  "d10-low": 360,
+  "d16-low": 360,
+  "d16-low-tempt": 360,
+  "d2-low-tempt": 360,
+  "d16-low-restated": 360,
+  "ctrl-low": 90,
+  "d2-high": 360,
+  "d6-high": 360,
+  "d10-high": 360,
+  "d16-high": 360,
+  "d16-high-tempt": 360,
+  "d2-high-tempt": 360,
+  "d16-high-restated": 360,
+  "ctrl-high": 90
+ },
+ "outcome_split_by": "judge"
+}
