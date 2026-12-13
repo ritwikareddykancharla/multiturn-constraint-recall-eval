@@ -27,7 +27,9 @@ PRICES_READ_ON = "2026-12-13"
 PRICE_NOTES = (
     "Claude: Anthropic list price x1.10 regional premium (values carried over from agent-eval-reliability, read "
     "2026-12-11). Qwen3-235B: Bedrock on-demand rate as listed for the Sydney region (no US row was listed then). "
-    "Nova Lite: Bedrock on-demand rate for US regions. Billed amounts were not checked against the AWS bill."
+    "Nova Lite: the published US on-demand rate; the price tables on the AWS pricing page did not render when it "
+    "was read, so this rate was not re-checked on 2026-12-13. Cached-cost projections are computed for Claude only. "
+    "Billed amounts were not checked against the AWS bill."
 )
 
 
@@ -50,8 +52,9 @@ class Price:
 PRICES: dict[str, Price] = {
     HAIKU_55: Price(0.11, 0.55, 0.1375, 0.011),
     SONNET_55: Price(2.2, 11.0, 2.75, 0.11),
-    QWEN3_235B: Price(0.2266, 0.9064, 0.2266, 0.2266),
-    NOVA_LITE: Price(0.06, 0.24, 0.06, 0.015),
+    # cache prices are left at 0 for the non-Claude models: no cached cost is computed for them
+    QWEN3_235B: Price(0.2266, 0.9064),
+    NOVA_LITE: Price(0.06, 0.24),
     "scripted": Price(0.0, 0.0),
 }
 

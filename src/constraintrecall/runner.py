@@ -35,6 +35,10 @@ def design(name: str = "main") -> list[tuple[Cell, tuple[str, ...]]]:
         return cells
     if name == "pilot":
         return [c for c in cells if c[0].density == "high" and c[0].distance in (16, None) and not c[0].restated]
+    if name == "toolchoice":
+        # ablation: the same untempted d2 and d16 cells, full history and note, run with tool choice left to
+        # the model (see bench/run_bench.py --tool-choice auto)
+        return [(c, ("full", "note")) for c, _ in cells if c.distance in (2, 16) and not c.tempt and not c.restated]
     raise ValueError(name)
 
 

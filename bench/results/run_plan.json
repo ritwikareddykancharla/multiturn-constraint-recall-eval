@@ -1,0 +1,15 @@
+{
+ "written": "2026-12-13, during the main run, after Claude Haiku 5.5 finished repeat 0",
+ "measured_haiku_repeat0_15_scenarios_usd": 0.914,
+ "measured_haiku_repeat0_probe_usd": 0.635,
+ "measured_haiku_repeat0_upkeep_usd": 0.279,
+ "pilot_estimate_was_wrong_because": "the pilot ran only the 3 distance-16 cells, whose summary and note upkeep chains are almost entirely shared (the tempted cell differs only at turn 17); in the main design the cells at distances 2, 6, 10 and 16 diverge from the turn where the rule is stated, so each needs its own upkeep chain, and the pilot-based estimate ($6.20 for 15 scenarios) was about 30% low",
+ "assumed_cost_ratio_to_haiku": {
+  "qwen.qwen3-235b-a22b-2507-v1:0": 1.6,
+  "us.amazon.nova-lite-v1:0": 0.35
+ },
+ "projected_15_scenarios_all_models_3_repeats_usd": 8.09,
+ "projected_10_scenarios_all_models_3_repeats_usd": 5.39,
+ "decision": "Cut the main run to 10 scenarios (2 per family) for every model and order jobs repeat by repeat across models. Claude Haiku 5.5 repeat 0 also ran the other 5 scenarios; those probes are kept in bench/raw/probes_haiku_extra.jsonl and are left out of the analysis so every model has the same scenarios.",
+ "cap_usd": 10.0
+}

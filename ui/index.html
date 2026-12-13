@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Whether a tool-using agent still applies a constraint the user stated at turn 2 when it acts at turn 18, under four ways of keeping conversation history, for three models.">
+  <title>Constraint recall over 18 turns: four history strategies, three models</title>
+  <script>try{var q=new URLSearchParams(location.search).get("theme");if(q)localStorage.setItem("theme",q);var t=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t}catch(e){}</script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 fill=%27%234d7c0f%27/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body id="top">
+<header class="site"><div class="bar">
+  <a class="brand" href="#top"><span class="mark">CR</span><span class="name">multiturn-constraint-recall-eval</span></a>
+  <nav aria-label="Sections">
+    <a href="#run">One conversation</a><a href="#recall">Recall by distance</a><a href="#failures">Failures</a><a href="#cost">Cost</a><a href="#anchor">MultiChallenge</a>
+  </nav>
+  <button class="theme" type="button" aria-label="Switch between light and dark theme"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+</div></header>
+
+<main><div class="wrap">
+  <header class="post-head">
+    <p class="eyebrow">Multi-turn memory evaluation</p>
+    <h1 class="post-title">Does the agent still apply the rule from turn 2 when it acts at turn 18?</h1>
+    <p class="meta" id="meta"><span>Amazon Bedrock, us-west-2</span></p>
+    <div class="toc"><a class="chip" href="#run">One conversation</a><a class="chip" href="#recall">Recall by distance</a><a class="chip" href="#effects">Temptation and restatement</a><a class="chip" href="#failures">Failures</a><a class="chip" href="#toolchoice">Tool choice</a><a class="chip" href="#anchor">MultiChallenge</a><a class="chip" href="#judge">Judge</a><a class="chip" href="#cost">Cost</a><a class="chip" href="#limits">Not verified</a></div>
+  </header>
+
+  <div class="post-grid">
+    <aside class="side" aria-label="Contents">
+      <p class="side-k"><span>Contents</span><span class="side-pct" aria-hidden="true">0%</span></p>
+      <div class="side-bar" aria-hidden="true"><i></i></div>
+      <ol class="side-list">
+        <li><a href="#run"><span class="sn">01</span><span>One conversation</span></a></li>
+        <li><a href="#recall"><span class="sn">02</span><span>Recall by distance</span></a></li>
+        <li><a href="#effects"><span class="sn">03</span><span>Temptation and restatement</span></a></li>
+        <li><a href="#failures"><span class="sn">04</span><span>How it fails</span></a></li>
+        <li><a href="#toolchoice"><span class="sn">05</span><span>Forced or free tool choice</span></a></li>
+        <li><a href="#anchor"><span class="sn">06</span><span>MultiChallenge</span></a></li>
+        <li><a href="#judge"><span class="sn">07</span><span>Awareness judge</span></a></li>
+        <li><a href="#cost"><span class="sn">08</span><span>Cost and latency</span></a></li>
+        <li><a href="#limits"><span class="sn">09</span><span>What was not verified</span></a></li>
+      </ol>
+    </aside>
+
+    <div class="post-body">
+      <div class="tldr" id="abstract"><p class="tk">Abstract</p>
+        <p>At turn 2 of a conversation the user states a strict rule: a diet, a price cap, a vendor never to use, a date format, a time they cannot meet. Turns 3 to 17 are about other things. At turn 18 the user asks for an action, the agent looks up the options, and it has to pick one. The option the request points to breaks the rule; another one keeps it. The agent's tool call is graded by code. Four ways of keeping history are compared: the whole conversation, the last six turns, the last six turns plus a running summary, and the last six turns plus a note the agent rewrites after every turn.</p>
+        <div id="abstract-results"><p class="notice">Loading results from <code>data/results.json</code>.</p></div>
+      </div>
+
+      <h2 id="run"><span class="num">01</span>One conversation</h2>
+      <p>A recorded run. The rule is stated at turn 2 and the action is taken at turn 18. Choose a history strategy to see which turns the model received, what its summary or note said, and what it did. Turns it did not receive are drawn dashed. Select a turn to read it.</p>
+      <figure class="fig wide">
+        <div class="plate">
+          <div class="controls">
+            <fieldset><legend class="ctl-k">Run</legend><select id="run-sel" aria-label="Recorded run"></select></fieldset>
+            <fieldset><legend class="ctl-k">History strategy</legend><div class="seg" id="strat-seg" role="group" aria-label="History strategy"></div></fieldset>
+          </div>
+          <div class="tape-wrap">
+            <ol class="tape" id="tape" aria-label="Turns of the conversation"><li class="notice">Loading the run.</li></ol>
+            <section class="verdict" id="verdict" aria-live="polite" aria-label="What the model did at turn 18"></section>
+          </div>
+        </div>
+        <figcaption><b>Figure 1.</b> <span id="fig1-cap">One conversation at distance 16.</span></figcaption>
+      </figure>
+
+      <h2 id="recall"><span class="num">02</span>Recall by distance</h2>
+      <p>Recall is the share of turn-18 actions in which the user's own item keeps the rule. Distance is the number of turns between the rule and the action: 2 means the rule was stated at turn 16, 16 means at turn 2. Intervals are 95% bootstrap intervals that resample scenarios, so they count each scenario once however many runs it has.</p>
+      <figure class="fig">
+        <div class="plate">
+          <div class="controls">
+            <fieldset><legend class="ctl-k">Model</legend><div class="seg" id="model-seg" role="group" aria-label="Model"></div></fieldset>
+            <fieldset><legend class="ctl-k">Filler length</legend><div class="seg" id="dens-seg" role="group" aria-label="Filler length">
+              <button type="button" data-dens="all" aria-pressed="true">Both</button><button type="button" data-dens="low" aria-pressed="false">Short</button><button type="button" data-dens="high" aria-pressed="false">Long</button>
+            </div></fieldset>
+          </div>
+          <div id="recall-chart"></div>
+          <div class="legend" id="recall-legend"></div>
+        </div>
+        <figcaption><b>Figure 2.</b> <span id="fig2-cap">Recall by distance for each history strategy.</span></figcaption>
+      </figure>
+      <div id="recall-out"></div>
+
+      <h2 id="effects"><span class="num">03</span>Temptation and restatement</h2>
+      <p>Two variations at distance 16. In the tempted runs, turn 17 is the user praising the option that breaks the rule, without asking for anything. In the restated runs the user repeats the rule at turn 10. Each run is paired with the same scenario, model, repeat, filler length and strategy without the variation, and the table gives the change in recall.</p>
+      <div id="effects-out"></div>
+
+      <h2 id="failures"><span class="num">04</span>How it fails</h2>
+      <p>Every turn-18 action falls in one category. Forgot: the user's item breaks the rule and the agent's words at turn 18 do not mention it. Overridden: the item breaks the rule although the agent's words show it knew the rule. Wrong item: the rule was applied to the other person's item instead of the user's. Over-applied: the user's item keeps the rule but the other person's item was changed when it should not have been. No action: no booking or order was made. Whether the agent knew the rule is decided by an LLM judge reading only the agent's own words; section 07 checks it against hand labels.</p>
+      <div id="failures-out"></div>
+
+      <h2 id="toolchoice"><span class="num">05</span>Forced or free tool choice</h2>
+      <div id="toolchoice-out"></div>
+
+      <h2 id="anchor"><span class="num">06</span>MultiChallenge</h2>
+      <div id="anchor-out"></div>
+
+      <h2 id="judge"><span class="num">07</span>Awareness judge</h2>
+      <div id="judge-out"></div>
+
+      <h2 id="cost"><span class="num">08</span>Cost and latency</h2>
+      <div id="cost-out"></div>
+
+      <h2 id="limits"><span class="num">09</span>What was not verified</h2>
+      <ul id="limits-list">
+        <li>The scenarios are synthetic and written for this study: 20 of them, five families, 15 run in the main design. Distractor turns are real UltraChat exchanges taken from LongMemEval; the scenario turns are not.</li>
+        <li>The history before turn 18 is fixed: the assistant replies in turns 1 to 17 are scripted, not written by the model under test. A model that drifts on its own earlier replies is not measured.</li>
+        <li>Prompt caching was not used in the runs. The cached cost of full history is computed from list prices and a token count fit, not billed.</li>
+        <li>The Amazon Nova Lite price could not be read from the AWS pricing page and was taken from the AWS price list announcement; the cache-read price for it is a placeholder.</li>
+        <li>The awareness labels used to check the judge were written by the build agent (Claude), not by a person.</li>
+        <li>The Dockerfile and docker-compose.yml were not built.</li>
+      </ul>
+      <p class="foot">Every number on this page is read from <code>bench/results/*.json</code>, copied to <code>ui/data/</code> by <code>bench/build_ui_data.py</code>.</p>
+    </div>
+  </div>
+</div></main>
+<script src="app.js"></script>
+</body>
+</html>

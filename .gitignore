@@ -10,3 +10,5 @@ __pycache__/
 bench/raw/*.jsonl
 bench/raw/run_log.txt
 doc/__pycache__/
+bench/raw/main_stdout.txt
+bench/raw/*_stdout.txt

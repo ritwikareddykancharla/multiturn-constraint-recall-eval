@@ -1,0 +1,20 @@
+{
+ "pilot": {
+  "cells": [
+   "d16-high",
+   "d16-high-tempt",
+   "ctrl-high"
+  ],
+  "scenarios": 5,
+  "repeats": 1,
+  "models": 3,
+  "probes": 135,
+  "cost_usd": 0.191
+ },
+ "per_scenario_repeat_all_models_usd": 0.1377,
+ "estimate_20_scenarios_x3_repeats_usd": 8.26,
+ "estimate_15_scenarios_x3_repeats_usd": 6.2,
+ "cap_usd": 10.0,
+ "decision": "Run 15 scenarios (3 per family) x 3 repeats x 3 models; the 20-scenario plan would leave no room for the judge and the MultiChallenge anchor under the $10 cap.",
+ "written": "2026-12-13, before the main run"
+}

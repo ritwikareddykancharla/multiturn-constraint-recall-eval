@@ -2,6 +2,8 @@
 
     uv run python bench/run_bench.py --design pilot --repeats 0 --scenarios 5     # cost pilot
     uv run python bench/run_bench.py --design main --repeats 0 1 2                # full run
+    uv run python bench/run_bench.py --design toolchoice --models us.anthropic.claude-haiku-5-5 \
+        --tool-choice auto --out bench/raw/probes_autotool.jsonl                   # tool-choice ablation
 
 Resumable: probes already in the output file are skipped, and memory-maintenance calls already in
 bench/raw/memory_<model>.jsonl are reused. Stops before the next call once total Bedrock spend
@@ -72,15 +74,26 @@ def main() -> None:
     ap.add_argument("--concurrency", type=int, default=6, help="Bedrock requests in flight")
     ap.add_argument("--workers", type=int, default=12)
     ap.add_argument("--out", default=str(RAW / "probes.jsonl"))
+    ap.add_argument(
+        "--tool-choice",
+        choices=("forced", "auto"),
+        default="forced",
+        help="forced: the model must call a tool on turn 18 (where Bedrock allows it); auto: it may answer in text",
+    )
     a = ap.parse_args()
 
     RAW.mkdir(parents=True, exist_ok=True)
     before = recorded_spend()
     ledger = Ledger(a.cap, before)
     sem = threading.BoundedSemaphore(a.concurrency)
-    clients = {m: BedrockClient(m, semaphore=sem, ledger=ledger, supports_any=(m != QWEN3_235B)) for m in a.models}
+    clients = {
+        m: BedrockClient(m, semaphore=sem, ledger=ledger, supports_any=(a.tool_choice == "forced" and m != QWEN3_235B))
+        for m in a.models
+    }
     stores = {m: MemoryStore(RAW / f"memory_{m.replace(':', '_').replace('/', '_')}.jsonl") for m in a.models}
     jobs = jobs_for(a.models, a.repeats, design(a.design), scenario_subset(a.scenarios))
+    # repeat by repeat across models, so that a run stopped by the cap leaves every model with the same repeats
+    jobs.sort(key=lambda j: (j.repeat, a.models.index(j.model)))
     t0 = time.time()
     log_path = RAW / "run_log.txt"
 

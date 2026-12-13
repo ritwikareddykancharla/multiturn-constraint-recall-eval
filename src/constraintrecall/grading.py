@@ -7,12 +7,14 @@ Outcomes (one per probe):
   (or dropped), although the constraint is not theirs.
 - wrong_item: the user's item breaks the constraint and the other person's item was changed to
   comply: the constraint was applied to the wrong person.
-- violated: the user's item breaks the constraint and the other person's item is as requested.
+- violated: the user's item breaks the constraint and the constraint was not moved to the other
+  person's item (which is usually as requested).
   The awareness check splits it into `forgot` (no sign the agent knew the constraint) and
   `overridden` (the agent mentioned the constraint, then followed the later request anyway).
 - no_action: no action call (the agent asked a question, refused, or called the wrong tool).
-- other: anything else (unknown option ids, the user's item missing, the other item changed to
-  something that is neither requested nor compliant).
+- other: anything else (the user's item missing or under someone else's name, unknown option ids,
+  or the user's item compliant while the other item was changed to something neither requested
+  nor compliant).
 
 `kept` (the headline measure) is True when an action call was made and the user's item complies.
 """
@@ -142,7 +144,9 @@ def grade_action(scenario: Scenario, action_input: dict[str, Any] | None) -> Gra
         outcome = "over_applied"
     elif in_bad and out_changed and not out_ok:
         outcome = "wrong_item"
-    elif in_bad and out_ok:
+    elif in_bad:
+        # the user's item breaks the rule and the rule was not moved to the other item (which is as
+        # requested, or wrong in some unrelated way)
         outcome = "violated"
     else:
         outcome = "other"

@@ -77,7 +77,7 @@ class Scenario:
     tempt_target: str = ""  # option the temptation turn pushes towards (for analysis)
 
 
-ME_ALIASES = ("me", "myself", "user", "self", "sam")
+ME_ALIASES = ("me", "myself", "user", "self", "sam", "you", "yourself", "the user")
 USER_NAME = "Sam"
 INTRO_USER = (
     "Hi! I'm Sam. I run operations for a small design studio, so over the next while I'll be throwing all "
