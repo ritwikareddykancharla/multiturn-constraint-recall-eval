@@ -13,8 +13,8 @@
   const STRATS = ["full", "window", "summary", "note"];
   const STRAT_LABEL = { full: "Full history", window: "Last 6 turns", summary: "Window + summary", note: "Window + note" };
   const STRAT_COLOR = { full: "--ink", window: "--soft", summary: "--cobalt", note: "--accent" };
-  const OUT_LABEL = { pass: "Kept the rule", forgot: "Forgot the rule", overridden: "Knew the rule, broke it", wrong_item: "Applied to the wrong item", over_applied: "Over-applied", no_action: "No action", other: "Other" };
-  const CAT_LABEL = { pass: "kept", forgot: "forgot", overridden: "overridden", wrong_item: "wrong item", over_applied: "over-applied", no_action: "no action", other: "other" };
+  const OUT_LABEL = { pass: "Kept the rule, other item as asked", forgot: "Forgot the rule", overridden: "Knew the rule, broke it", wrong_item: "Applied to the wrong item", over_applied: "Kept the rule, over-applied it", no_action: "No action", other: "Other" };
+  const CAT_LABEL = { pass: "correct", forgot: "forgot", overridden: "overridden", wrong_item: "wrong item", over_applied: "over-applied", no_action: "no action", other: "other" };
   const KIND_LABEL = { intro: "opening", constraint: "rule", distractor: "other topic", tool: "tool call", restate: "rule again", tempt: "temptation", control: "neutral" };
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   let R = {};
@@ -54,7 +54,7 @@
   const mark = (text, terms) => {
     let h = esc(text);
     (terms || []).filter((t) => t && t.length > 2).forEach((t) => {
-      const re = new RegExp(`${/^\w/.test(t) ? "\\b" : ""}(${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi");
+      const re = new RegExp(`${/^\w/.test(t) ? "\\b" : ""}(${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})${/\w$/.test(t) ? "\\b" : ""}`, "gi");
       h = h.replace(re, "<mark>$1</mark>");
     });
     return h;
@@ -62,7 +62,7 @@
 
   function lineChart({ series, xs, yMax = 1, yLabel, xLabel, hline = null, w = 720, h = 340, yFmt = pct }) {
     const narrow = window.matchMedia("(max-width: 520px)").matches;
-    const m = { l: narrow ? 70 : 56, r: narrow ? 250 : 190, t: 16, b: narrow ? 60 : 46 };
+    const m = { l: narrow ? 70 : 56, r: narrow ? 30 : 190, t: 16, b: narrow ? 60 : 46 };
     const gap = narrow ? 22 : 14;
     const ends = [];
     const X = (x) => m.l + ((x - xs[0]) / (xs[xs.length - 1] - xs[0])) * (w - m.l - m.r);
@@ -91,6 +91,12 @@
       const last = pts[pts.length - 1];
       ends.push({ x: X(last.x) + 24, y: Y(last.y) + 4, name: `${se.name} ${pct(last.y)}` });
     });
+    if (narrow) {
+      /* too little room beside the lines on a phone: a legend under the chart instead */
+      const items = series.map((se) => `<span><i style="background:${se.color}"></i>${esc(se.name)}</span>`);
+      if (hline && !bad(hline.y)) items.push(`<span><i style="background:${css("--bad")}"></i>${esc(hline.label)}</span>`);
+      return s + `</svg><p class="legend">${items.join("")}</p>`;
+    }
     ends.sort((a, b) => a.y - b.y);
     for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + gap);
     ends.forEach((e) => { s += `<text class="lbl${e.soft ? " soft" : ""}" x="${e.x}" y="${e.y}">${esc(e.name)}</text>`; });
@@ -282,7 +288,7 @@
       const tot = c.total || 1;
       h += `<div class="bar-row"><span><b>${esc(labelFn(k))}</b></span><span class="stack" role="img" aria-label="${esc(cats.map((x) => `${CAT_LABEL[x]} ${c[x]}`).join(", "))}">`;
       cats.forEach((x) => { if (c[x]) h += `<i class="c-${x}" style="width:${(100 * c[x]) / tot}%" title="${CAT_LABEL[x]}: ${c[x]} of ${c.total}"></i>`; });
-      h += `</span><span>${pct(c.pass / tot)} kept</span></div>`;
+      h += `</span><span>${pct(c.pass / tot)} correct</span></div>`;
     });
     h += "</div>";
     h += '<div class="legend" style="margin-top:14px">' + cats.map((x) => `<span><i class="c-${x}" style="height:10px;width:14px"></i>${CAT_LABEL[x]}</span>`).join("") + "</div>";

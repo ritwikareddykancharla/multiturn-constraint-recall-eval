@@ -26,6 +26,8 @@ def test_render_only_touches_marked_blocks() -> None:
     new = render(text, {"x": "NEW", "z": "unused"})
     assert new == "intro\n<!-- results:x -->\nNEW\n<!-- /results:x -->\nkeep <!-- results:y -->"
     assert render(new, {"x": "NEW"}) == new
+    empty = "<!-- results:x -->\n<!-- /results:x -->"
+    assert render(empty, {"x": "B"}) == "<!-- results:x -->\nB\n<!-- /results:x -->"
 
 
 def test_rate_and_diff_formatting() -> None:

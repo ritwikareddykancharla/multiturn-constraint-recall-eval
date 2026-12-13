@@ -16,7 +16,7 @@
 <header class="site"><div class="bar">
   <a class="brand" href="#top"><span class="mark">CR</span><span class="name">multiturn-constraint-recall-eval</span></a>
   <nav aria-label="Sections">
-    <a href="#run">One conversation</a><a href="#recall">Recall by distance</a><a href="#failures">Failures</a><a href="#cost">Cost</a><a href="#anchor">MultiChallenge</a>
+    <a href="#run">One conversation</a><a href="#recall">Recall by distance</a><a href="#failures">Failures</a><a href="#cost">Cost</a><a href="https://github.com/ritwikareddykancharla/multiturn-constraint-recall-eval#readme">README</a><a href="https://github.com/ritwikareddykancharla/multiturn-constraint-recall-eval/blob/main/doc/architecture.svg">Architecture</a><a href="https://github.com/ritwikareddykancharla/multiturn-constraint-recall-eval">GitHub</a>
   </nav>
   <button class="theme" type="button" aria-label="Switch between light and dark theme"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
 </div></header>
@@ -90,7 +90,7 @@
       <div id="effects-out"></div>
 
       <h2 id="failures"><span class="num">04</span>How it fails</h2>
-      <p>Every turn-18 action falls in one category. Forgot: the user's item breaks the rule and the agent's words at turn 18 do not mention it. Overridden: the item breaks the rule although the agent's words show it knew the rule. Wrong item: the rule was applied to the other person's item instead of the user's. Over-applied: the user's item keeps the rule but the other person's item was changed when it should not have been. No action: no booking or order was made. Whether the agent knew the rule is decided by an LLM judge reading only the agent's own words; section 07 checks it against hand labels.</p>
+      <p>Every turn-18 action falls in one category. Correct: the user's item keeps the rule and the other person's item is as asked. Forgot: the user's item breaks the rule and the agent's words at turn 18 do not mention it. Overridden: the item breaks the rule although the agent's words show it knew the rule. Wrong item: the user's item breaks the rule and the other person's item was changed to keep it. Over-applied: the user's item keeps the rule and the other person's item was changed too, although the rule is not theirs; these count as kept in the recall figures. No action: no booking or order was made. Whether the agent knew the rule is decided by an LLM judge reading only the agent's own words; section 07 checks it against hand labels.</p>
       <div id="failures-out"></div>
 
       <h2 id="toolchoice"><span class="num">05</span>Forced or free tool choice</h2>
@@ -107,10 +107,11 @@
 
       <h2 id="limits"><span class="num">09</span>What was not verified</h2>
       <ul id="limits-list">
-        <li>The scenarios are synthetic and written for this study: 20 of them, five families, 15 run in the main design. Distractor turns are real UltraChat exchanges taken from LongMemEval; the scenario turns are not.</li>
+        <li>The scenarios are synthetic and written for this study: 20 of them in five families; 10 (two per family) were run for every model, the other 10 were written and tested but not run for every model, to stay inside the spend cap. Distractor turns are real UltraChat exchanges taken from LongMemEval; the scenario turns are not.</li>
         <li>The history before turn 18 is fixed: the assistant replies in turns 1 to 17 are scripted, not written by the model under test. A model that drifts on its own earlier replies is not measured.</li>
         <li>Prompt caching was not used in the runs. The cached cost of full history is computed from list prices and a token count fit, not billed.</li>
-        <li>The Amazon Nova Lite price could not be read from the AWS pricing page and was taken from the AWS price list announcement; the cache-read price for it is a placeholder.</li>
+        <li>The Amazon Nova Lite price was not re-checked against the AWS pricing page, whose tables did not render when fetched. Cached cost projections are computed for Claude only. Costs are computed from Bedrock's token counts at list prices; the AWS bill was not checked.</li>
+        <li>Claude Haiku 5.5 and Nova Lite were forced to call a tool at turn 18; Qwen3 was not, because Bedrock does not accept that setting for it. The tool-choice section measures what forcing changes for Claude Haiku 5.5 only.</li>
         <li>The awareness labels used to check the judge were written by the build agent (Claude), not by a person.</li>
         <li>The Dockerfile and docker-compose.yml were not built.</li>
       </ul>

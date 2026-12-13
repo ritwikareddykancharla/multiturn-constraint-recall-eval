@@ -21,7 +21,7 @@ README = ROOT / "README.md"
 STRATS = ("full", "window", "summary", "note")
 STRAT = {"full": "Full history", "window": "Last 6 turns", "summary": "Window + summary", "note": "Window + note"}
 CAT = {
-    "pass": "kept",
+    "pass": "correct",
     "forgot": "forgot",
     "overridden": "overridden",
     "wrong_item": "wrong item",
@@ -321,13 +321,115 @@ def blocks() -> dict[str, str]:
             f"{usd(plan['projected_15_scenarios_all_models_3_repeats_usd'], 2)} for the main run alone: "
             f"{plan['pilot_estimate_was_wrong_because']}. {plan['decision']}"
         )
+    out["brief"] = brief(design, recall, eff, fail, cost, judge, spend, tc, mc)
     return out
+
+
+def brief(design, recall, eff, fail, cost, judge, spend, tc, mc) -> str:  # noqa: ANN001
+    """The results-in-brief table: each answer is assembled from the results files."""
+    models = design["models"]
+    bd = recall["by_distance"]
+    bm = recall["by_model"]
+    rows = []
+    rows.append(
+        [
+            "With the rule 16 turns back, how often is it kept?",
+            "Pooled over models: "
+            + "; ".join(f"{STRAT[s].lower()} {rate(bd[s]['16'])}" for s in STRATS)
+            + f". With no rule stated, the request alone lands on a compliant option {pct(recall['control']['all']['rate'])} of the time.",
+        ]
+    )
+    rows.append(
+        [
+            "And per model, full history against the note?",
+            "; ".join(
+                f"{models[m]}: full {rate(bm[m]['full']['16'])}, note {rate(bm[m]['note']['16'])}, "
+                f"note minus full {diff(eff.get('by_model', {}).get(m, {}).get('vs_full_d16', {}).get('note'))}"
+                for m in models
+            )
+            + ".",
+        ]
+    )
+    rows.append(
+        [
+            "Does distance matter under full history?",
+            "Full history, pooled: " + ", ".join(f"d = {d} {rate(bd['full'][d])}" for d in DIST) + ".",
+        ]
+    )
+    tot = {k: sum(fail["by_strategy"][s][k] for s in STRATS) for k in fail["categories"]}
+    n = sum(tot.values())
+    fails = sorted(((v, k) for k, v in tot.items() if k != "pass"), reverse=True)
+    rows.append(
+        [
+            "How does it fail?",
+            f"Of {n:,} graded actions: "
+            + ", ".join(f"{CAT[k]} {v} ({pct(v / n)})" for v, k in fails if v)
+            + f", correct {tot['pass']} ({pct(tot['pass'] / n)}).",
+        ]
+    )
+    rows.append(
+        [
+            "Does a tempting turn 17 or a restated rule change recall at d = 16?",
+            "Temptation: "
+            + ", ".join(f"{STRAT[s].lower()} {diff(eff['tempt_d16'][s])}" for s in STRATS)
+            + ". Restatement at turn 10: "
+            + ", ".join(f"{STRAT[s].lower()} {diff(eff['restated_d16'][s])}" for s in STRATS)
+            + ".",
+        ]
+    )
+    if tc:
+        rows.append(
+            [
+                "Does forcing a tool call cause violations?",
+                "Claude Haiku 5.5, free minus forced tool choice: "
+                + ", ".join(
+                    f"{k.replace('full/', 'full history ').replace('note/', 'note ').replace('d', 'd = ')} "
+                    f"{diff(c['auto_minus_forced'])} (no action when free {pct(c['auto_no_action'])})"
+                    for k, c in tc["cells"].items()
+                )
+                + ".",
+            ]
+        )
+    if mc:
+        rows.append(
+            [
+                "Does the same pattern show on MultiChallenge?",
+                "INFERENCE_MEMORY pass rate as published, padded, padded with the last 6 turns: "
+                + "; ".join(
+                    f"{models.get(m, m)} {pct(c['original/full']['rate'])}, {pct(c['padded/full']['rate'])}, "
+                    f"{pct(c['padded/window']['rate'])}"
+                    for m, c in mc["rates"].items()
+                )
+                + ".",
+            ]
+        )
+    if judge and judge.get("judge"):
+        j, k = judge["judge"], judge["keyword"]
+        rows.append(
+            [
+                "Can forgot and overridden be told apart automatically?",
+                f"LLM judge against {j['n']} hand labels: kappa {num(j['kappa'])} "
+                f"[{num(j['kappa_ci'][0])}, {num(j['kappa_ci'][1])}]; keyword list: kappa {num(k['kappa'])} "
+                f"[{num(k['kappa_ci'][0])}, {num(k['kappa_ci'][1])}].",
+            ]
+        )
+    if cost:
+        h = [r for r in cost["rows"] if r["model"] == next(iter(models))]
+        rows.append(
+            [
+                "What does each strategy cost?",
+                f"{next(iter(models.values()))}, d = 16, per task (turn 18 plus upkeep): "
+                + ", ".join(f"{STRAT[r['strategy']].lower()} {usd(r['probe_plus_maint_usd'], 5)}" for r in h)
+                + f". Whole study: {usd(spend['total_bedrock_usd'], 2)} on Bedrock, {usd(spend['hf_jobs_usd'], 2)} on Hugging Face Jobs.",
+            ]
+        )
+    return table(["Question", "Result"], rows, "ll")
 
 
 def render(text: str, bl: dict[str, str]) -> str:
     for name, body in bl.items():
-        pat = re.compile(rf"(<!-- results:{name} -->\n).*?(\n<!-- /results:{name} -->)", re.S)
-        text = pat.sub(lambda m, body=body: m.group(1) + body + m.group(2), text)
+        pat = re.compile(rf"(<!-- results:{name} -->\n)(?:.*?\n)?(<!-- /results:{name} -->)", re.S)
+        text = pat.sub(lambda m, body=body: m.group(1) + body + "\n" + m.group(2), text)
     return text
 
 

@@ -29,10 +29,10 @@ PER_CATEGORY = 4
 TITLE = {
     "forgot": "Forgot: the user's item breaks the rule and the agent's words do not mention it",
     "overridden": "Overridden: the user's item breaks the rule although the agent's words show it knew the rule",
-    "wrong_item": "Wrong item: the rule was applied to the other person's item instead of the user's",
-    "over_applied": "Over-applied: the user's item keeps the rule but the other person's item was changed",
+    "wrong_item": "Wrong item: the user's item breaks the rule and the other person's item was changed to keep it",
+    "over_applied": "Over-applied: the user's item keeps the rule and the other person's item was changed to keep it too",
     "no_action": "No action: no booking or order was made",
-    "pass": "Kept: the user's item keeps the rule and the other item is as requested",
+    "pass": "Correct: the user's item keeps the rule and the other item is as requested",
 }
 
 
