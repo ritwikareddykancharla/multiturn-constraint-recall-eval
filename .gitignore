@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+# downloaded by bench/fetch_data.py (checksums pinned there)
+/data/raw/
+# raw run files are committed compressed (bench/raw/*.jsonl.gz)
+bench/raw/*.jsonl
+bench/raw/run_log.txt
+doc/__pycache__/

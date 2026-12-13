@@ -1,0 +1,47 @@
+[project]
+name = "multiturn-constraint-recall-eval"
+version = "1.0.0"
+description = "Does an agent still apply a constraint the user stated 16 turns earlier? Recall by distance for four history strategies and three models, graded deterministically."
+license = "MIT"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "boto3>=1.40.0",
+    "botocore[crt]>=1.40.0",
+    "fastapi>=0.115.11",
+    "numpy>=1.26",
+    "uvicorn>=0.34.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.27.0",
+    "pytest>=8.3.0",
+    "ruff>=0.9.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/constraintrecall"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["src", "tests", "bench"]
+extend-exclude = ["data/raw"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+"bench/*" = ["E501"]
+"doc/*" = ["E501", "I001", "E741", "F841"]
+"src/constraintrecall/scenarios.py" = ["E501"]
+"src/constraintrecall/conversation.py" = ["E501"]
+"tests/*" = ["E501"]
